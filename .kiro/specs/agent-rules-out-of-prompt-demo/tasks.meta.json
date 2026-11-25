@@ -6,6 +6,11 @@
         "executionId": "7933d352-9da9-412a-9c81-ffab3bda7f84",
         "chatSessionId": "sess_e1cef0f6-b95e-405e-93c1-3438cecc872a",
         "timestamp": 1795638238090
+      },
+      {
+        "executionId": "280c16b8-ec04-40ca-b39b-df46d71c717c",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795640628850
       }
     ],
     "1. T1 Deploy the stack: gateway, policy engine, interceptor, tool Lambda, data layer, Cognito": [
@@ -41,6 +46,48 @@
         "executionId": "e9e0b1cc-aa29-46dc-880c-1023687c6890",
         "chatSessionId": "sess_0141bd4e-d3cd-48eb-9b1d-8ec2ad95e27d",
         "timestamp": 1795633845000
+      }
+    ],
+    "7. T7 `menu.py status` (work package B, part 2)": [
+      {
+        "executionId": "d169e86a-c6f4-4e15-a783-23427ca12230",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795640628911
+      }
+    ],
+    "9. T9 `menu.py story` and the named stories (work package B, part 4)": [
+      {
+        "executionId": "1a8aabe8-4e38-4994-93eb-5aed61ebc639",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795640628970
+      }
+    ],
+    "10. T10 Assertions and exit codes in the three Checks (work package B, part 5)": [
+      {
+        "executionId": "d511963f-0bfa-460d-9f83-5ef13198732b",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795640629031
+      }
+    ],
+    "12. T12 Tests for the database rules (work package C, part 2)": [
+      {
+        "executionId": "663aac93-7096-4c56-9c86-99219a22992d",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795640629109
+      }
+    ],
+    "14. T14 Frozen requests and `analyze.py` (work package D, part 2)": [
+      {
+        "executionId": "bc9491f9-ae14-44d8-9a25-b650f04365bb",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795640629179
+      }
+    ],
+    "15. T15 Policy regression variant (work package E)": [
+      {
+        "executionId": "1df97a57-236e-4c1b-91da-156a3a82c40b",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795640629245
       }
     ]
   }

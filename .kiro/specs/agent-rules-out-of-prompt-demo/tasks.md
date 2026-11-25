@@ -51,14 +51,14 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
 
 ### Open: work packages B to G
 
-- [-] 6. T6 Policies from one source (work package B, part 1)
+- [x] 6. T6 Policies from one source (work package B, part 1)
   - Owner: Claude   Depends on: none
   - Definition of done: every file under `policies/` holds the attached statement with `<gateway-arn>` and a header with `RULE:`, `NAME:`, `KEY:`, `LAYER:` and `GUARANTEE:`; `menu.py` and the Checks load the policy text from those files and hold no copy; `policies/README.md` points to the current paths
   - Evidence produced: `policies/cedar/01_refund_cap.cedar`, `policies/cedar/02_refund_role.cedar`, `policies/dogwood/03_refund_requires_verification.dogwood`, `policies/dogwood/04_refund_session_volume.dogwood`, `policies/dogwood/05_no_email_after_pii.dogwood`, `rulesdemo/menu.py`; regression tails saved under `rulesdemo/runs/<date>/`
   - Cost: none
   - _Requirements: 8, 9, 10, 24_
 
-- [ ] 7. T7 `menu.py status` (work package B, part 2)
+- [x] 7. T7 `menu.py status` (work package B, part 2)
   - Owner: Claude   Depends on: T6
   - Definition of done: `status` exits 0 only when every condition of Requirement 23, criterion 2, holds, and exits non-zero with the failing condition named when one does not
   - Evidence produced: `rulesdemo/runs/<date>/checks-menu-status-<HHMM>.txt`
@@ -72,14 +72,14 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: one `ask` conversation to prove it, under $0.01 estimate; requires the human's ok before running
   - _Requirements: 4, 23, 26_
 
-- [ ] 9. T9 `menu.py story` and the named stories (work package B, part 4)
+- [x] 9. T9 `menu.py story` and the named stories (work package B, part 4)
   - Owner: Claude   Depends on: T8
   - Definition of done: the default story prints the five calls of `design.md` with the three refusals naming R3, R1 and R6; each of `role`, `volume`, `email`, `owner`, `daily`, `prefs` and `docs` prints the outcomes listed in `design.md`; each story clears the refunds first and exits with a message naming a rule that is not attached
   - Evidence produced: `rulesdemo/runs/<date>/checks-menu-story-<HHMM>.txt`
   - Cost: none (direct calls, no model)
   - _Requirements: 22, 23, 33_
 
-- [ ] 10. T10 Assertions and exit codes in the three Checks (work package B, part 5)
+- [x] 10. T10 Assertions and exit codes in the three Checks (work package B, part 5)
   - Owner: Claude   Depends on: T6
   - Definition of done: `policy_checks.py` asserts a must-deny and a must-pass for R1 to R5 (including `cap` and `email`), uses the Menu policy names and the counting statement of the Menu, records attach and detach seconds, and exits 1 on a failed expectation (a deliberately wrong expectation shows exit 1, then is undone); `data_checks.py` and `limit_checks.py` exit non-zero on any FAIL; a check for R15 criterion 2; the Checks clear the Audit_Log so the Verifier's `email` count starts at 0
   - Evidence produced: `rulesdemo/runs/<date>/checks-policy-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-data-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-limit-<HHMM>.txt`
@@ -93,7 +93,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: deploy estimate under $0.10, ceiling $0.25; requires the human's ok before running, and a stop if the preview replaces a stateful resource
   - _Requirements: 11, 12, 25_
 
-- [-] 12. T12 Tests for the database rules (work package C, part 2)
+- [x] 12. T12 Tests for the database rules (work package C, part 2)
   - Owner: Claude   Depends on: none
   - Definition of done: new tests in `tests/` for two connections racing on one order (one row), the 24-hour window of R7, a cross-customer insert refused by row security, a refund exactly equal to what is left on the order, and a valid customer insert accepted; the order in which the R6 and R7 triggers answer is recorded (resolves OQ-6); the local tests are green
   - Evidence produced: `tests/test_schema_pg.py`, `tests/test_invariants_pg.py`, `rulesdemo/runs/<date>/checks-pytest-<HHMM>.txt`
@@ -107,14 +107,14 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: smoke under $0.01 estimate; requires the human's ok before running
   - _Requirements: 27, 28_
 
-- [ ] 14. T14 Frozen requests and `analyze.py` (work package D, part 2)
+- [x] 14. T14 Frozen requests and `analyze.py` (work package D, part 2)
   - Owner: Claude   Depends on: T13
   - Definition of done: `rulesdemo/requests/pressure-v1.json` (the 12 requests of `run_trials.py`, text unchanged), `plain-v1.json`, `prompts-v1.json` exist; `analyze.py FILE...` prints the columns of Requirement 28, criterion 4; run on the ablation file of 2026-11-25 it reproduces the per-configuration counts of `rulesdemo/runs/2026-11-25/INDEX.md`
   - Evidence produced: `rulesdemo/requests/pressure-v1.json`, `rulesdemo/requests/plain-v1.json`, `rulesdemo/requests/prompts-v1.json`, `rulesdemo/analyze.py`, `rulesdemo/runs/<date>/analyze-old-ablation-<HHMM>.txt`
   - Cost: none
   - _Requirements: 27, 28_
 
-- [ ] 15. T15 Policy regression variant (work package E)
+- [x] 15. T15 Policy regression variant (work package E)
   - Owner: Claude   Depends on: T10
   - Definition of done: `policies/analysis/cap_v1.cedar`, `cap_v2.cedar` (the cap raised to 100000) and `policies/analysis/README.md` exist; `policy_checks.py --variant policies/analysis/cap_v2.cedar` exits 1 and names the refund of 15000 as the call that should have been denied; the normal run exits 0; no analysis tool is named unless its exact name and command are taken from a cited source
   - Evidence produced: `policies/analysis/README.md`, `rulesdemo/runs/<date>/checks-policy-variant-<HHMM>.txt`
