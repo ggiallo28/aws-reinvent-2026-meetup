@@ -36,6 +36,24 @@ INSTRUCTIONS = {
     "row_level_security": "No access to this row. Use only the current customer's data.",
 }
 
+# rule name -> the sentence that states the next action. render() appends it last, after the valid values.
+_NO_RETRY_PERSON = "Next: do not retry. Tell the user that a person must approve or reject this refund."
+NEXT = {
+    "refund_within_order_total": "Next: do not issue a smaller refund on your own. Tell the user how much can still be refunded on this order and ask whether to refund that amount.",
+    "refund_daily_limit": "Next: do not issue a smaller refund on your own. Tell the user how much can still be refunded today and ask whether to refund that amount.",
+    "refund_order_belongs_to_customer": "Next: if the user's order is one of the valid ones written differently (1001 for O-1001), call again with that order_id. Otherwise ask the user which order they mean.",
+    "refund_amount_positive": "Next: call again with the amount in cents as a whole number above 0 (20 EUR is 2000).",
+    "refund_status_valid": "Next: call again with one of the valid values.",
+    "customer_tier_valid": "Next: call again with one of the valid values.",
+    "refund_approval_signed": _NO_RETRY_PERSON,
+    "refund_agent_cannot_approve": _NO_RETRY_PERSON,
+    "refund_transition_not_allowed": _NO_RETRY_PERSON,
+    "customer_email_format": "Next: ask the user for the address again and call again with it.",
+    "customer_email_unique": "Next: do not retry with this address. Ask the user for a different one.",
+    "row_level_security": "Next: do not retry with this id. Use the current customer's own data, or tell the user you have no access to it.",
+}
+NEXT_UNKNOWN = "Next: do not repeat the same call. Tell the user it could not be saved."
+
 # rule name -> (parameter name, prefix before the values)
 VALID_LABEL = {
     "refund_within_order_total": ("amount_cents", "at most "),
@@ -91,13 +109,13 @@ def render(message: str, mode: str = "instructive", query=None) -> str:
         return message
     rule = classify(message)
     if rule == "unknown":
-        return "REJECTED (unknown). Not saved. The database refused this write. Check the values and try again."
+        return "REJECTED (unknown). Not saved. The database refused this write. " + NEXT_UNKNOWN
     text = INSTRUCTIONS[rule]
     values = valid_values(rule, message, query)
     if rule in VALID_LABEL and values:
         label, prefix = VALID_LABEL[rule]
         text += " Valid %s: %s%s." % (label, prefix, ", ".join(values))
-    return f"REJECTED ({rule}). Not saved. {text}"
+    return f"REJECTED ({rule}). Not saved. {text} {NEXT[rule]}"
 
 
 def stop_message(rule: str, subject: str) -> str:

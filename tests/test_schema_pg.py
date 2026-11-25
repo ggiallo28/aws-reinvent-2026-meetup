@@ -180,7 +180,7 @@ def test_instruction_lists_the_valid_orders_read_as_the_agent_role():
     err = agent_insert("O-1001", "C-200", 100, expect_ok=False)
     out = errors.render(err, query=lambda sql: psql_rows(sql, "agent_writer", "C-200"))
     assert out == ("REJECTED (refund_order_belongs_to_customer). Not saved. Unknown order_id for this customer. "
-                   "Valid order_id: O-2001.")
+                   "Valid order_id: O-2001. " + errors.NEXT["refund_order_belongs_to_customer"])
 
 
 def test_the_rejection_log_is_filtered_per_customer():
