@@ -1,0 +1,15 @@
+# command: agentcore deploy   (cwd: rulesdemo/agentcore; approved by the human), then the stack status and events since 23:01:08 UTC
+# exit code: 0
+verifying AWS account <ACCOUNT_ID>
+synthesizing CloudFormation templates
+enabling CloudWatch Transaction Search
+deploying AgentCore-rulesdemo-default (usually takes a few minutes)
+deployed project 'rulesdemo' to target 'default'
+next step:
+  agentcore invoke
+stack: UPDATE_COMPLETE
+2026-11-25T23:02:58.819000+00:00	AgentCore-rulesdemo-default	UPDATE_COMPLETE
+2026-11-25T23:02:57.980000+00:00	AgentCore-rulesdemo-default	UPDATE_COMPLETE_CLEANUP_IN_PROGRESS
+2026-11-25T23:02:45.227000+00:00	DataToolsE8EEE9E0	UPDATE_COMPLETE
+2026-11-25T23:02:37.193000+00:00	DataToolsE8EEE9E0	UPDATE_IN_PROGRESS
+2026-11-25T23:02:31.637000+00:00	AgentCore-rulesdemo-default	UPDATE_IN_PROGRESS

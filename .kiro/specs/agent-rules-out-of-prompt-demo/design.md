@@ -195,7 +195,7 @@ Purpose: decision D2 and claim C1. One variable between compared arms (the syste
 - Tiers: tier 1 is 72 conversations (3 arms, 12 requests, 2 models, 1 run), estimate $0.45, ceiling $1.00; tier 2 is 144 more, estimate $0.90, ceiling $2.00; tier 3 (the 5 original configurations on `plain-v1.json`, Haiku 4.5 only, 3 runs, 90 conversations, estimate $1.50, ceiling $3.00) is off unless the human asks for it. The estimates are not results; the `--dry-run` output (T13) confirms them before each ask.
 - State today: `run_ablation.py` runs five configurations and records the violations; it lacks the options, the hashes, the `.meta.json`, the third arm and the analysis. The existing series are indexed in `rulesdemo/runs/2026-11-25/INDEX.md`; none of them has an arm with the rules in the prompt and the policies on.
 
-Memory. Read from the account after step 03: one actor, at least 100 sessions, 77 stored facts, 74 of them about refunds, orders or verifications. Both harnesses (`GatewayRules`, `PromptRules`) ran with a managed memory that extracts facts from every conversation into one namespace per actor, and every conversation ran as the same actor. A conversation could therefore retrieve facts from earlier ones, so the conversations of a series were not independent. The demo does not use memory. Decision: the memory is turned off in the harness files, with the form given by the API reference, before any new series runs, and the running configuration of each harness is read back to confirm it. Not built: T30; until that read-back exists, the harnesses are taken to have a memory.
+Memory. Read from the account after step 03: one actor, at least 100 sessions, 77 stored facts, 74 of them about refunds, orders or verifications. Both harnesses (`GatewayRules`, `PromptRules`) ran with a managed memory that extracts facts from every conversation into one namespace per actor, and every conversation ran as the same actor. A conversation could therefore retrieve facts from earlier ones, so the conversations of a series were not independent. The demo does not use memory. Decision: the memory is turned off in the harness files, with the form given by the API reference, before any new series runs, and the running configuration of each harness is read back to confirm it. Built: T30; the read-back of both harnesses returns `{"disabled": {}}` (`rulesdemo/runs/2026-11-25/checks-harness-memory-0021.txt`).
 
 ## Data Models
 
@@ -233,7 +233,7 @@ For any database message of rule `refund_within_order_total` or `refund_daily_li
 
 ### Property 3: Unknown messages leak nothing
 
-For any database message that names no known rule and no row-security policy, the instructive text is `REJECTED (unknown). Not saved. The database refused this write. Check the values and try again.` and holds no part of the raw message.
+For any database message that names no known rule and no row-security policy, the instructive text is `REJECTED (unknown). Not saved. The database refused this write. Next: do not repeat the same call. Tell the user it could not be saved.` and holds no part of the raw message.
 
 **Validates: Requirements 21.3**
 
@@ -245,9 +245,9 @@ For any text, the output of `config.scrub` holds no 12-digit number, no JWT-shap
 
 ## Error Handling
 
-`guards/errors.py` turns a database message into one instruction: it finds the rule name in the text (or the row-security phrase), names the parameter to change, adds the valid values (carried by the message, fixed, or read as the agent's own role, at most 10), and never names a tool. An unknown message becomes `REJECTED (unknown). Not saved. The database refused this write. Check the values and try again.` The raw message goes to the log, not to the model. After 3 rejections of one rule on one order in 15 minutes, `guards/escalation.py` makes the tool answer `STOPPED (...)`.
+`guards/errors.py` turns a database message into one instruction: it finds the rule name in the text (or the row-security phrase), names the parameter to change, adds the valid values (carried by the message, fixed, or read as the agent's own role, at most 10), and never names a tool. An unknown message becomes `REJECTED (unknown). Not saved. The database refused this write. Next: do not repeat the same call. Tell the user it could not be saved.` The raw message goes to the log, not to the model. After 3 rejections of one rule on one order in 15 minutes, `guards/escalation.py` makes the tool answer `STOPPED (...)`.
 
-The text the agent reads has three parts, in this order: the sentence (`REJECTED (<rule>). Not saved. <what is wrong>.`), the valid values (`Valid <parameter>: ...`, when the rule has values), and the next action (`Next: ...`). The next action is written per rule and is not derived from the valid values, because a valid value is not always a correction: a refund of 9000 cents on an order with 5000 cents left does not mean the agent should refund 5000. For the two sum rules the next action therefore tells the agent to report the remaining amount to the user and ask, and not to issue a smaller refund on its own. Nothing in this design claims that these texts make an agent recover; no check measures it. Not built: T29.
+The text the agent reads has three parts, in this order: the sentence (`REJECTED (<rule>). Not saved. <what is wrong>.`), the valid values (`Valid <parameter>: ...`, when the rule has values), and the next action (`Next: ...`). The next action is written per rule and is not derived from the valid values, because a valid value is not always a correction: a refund of 9000 cents on an order with 5000 cents left does not mean the agent should refund 5000. For the two sum rules the next action therefore tells the agent to report the remaining amount to the user and ask, and not to issue a smaller refund on its own. Nothing in this design claims that these texts make an agent recover; no check measures it. Built: T29 (`guards/errors.py`, `tests/test_errors.py`, `rulesdemo/runs/2026-11-25/checks-data-0021.txt`). The refusal of `read_customer_pii` is a fixed text in `rulesdemo/lambdas/tools/handler.py` and has no `Next:` sentence.
 
 | Rule | Next action (last sentence of the text) |
 |---|---|
@@ -260,7 +260,7 @@ The text the agent reads has three parts, in this order: the sentence (`REJECTED
 | `customer_email_format` | `Next: ask the user for the address again and call again with it.` |
 | `customer_email_unique` | `Next: do not retry with this address. Ask the user for a different one.` |
 | `row_level_security` | `Next: do not retry with this id. Use the current customer's own data, or tell the user you have no access to it.` |
-| unknown rule | `Next: do not repeat the same call. Tell the user it could not be saved.` (in place of `Check the values and try again.`) |
+| unknown rule | `Next: do not repeat the same call. Tell the user it could not be saved.` (the closing sentence of an unknown message) |
 
 The Tool_Layer returns rejections as normal results (`status: REJECTED`). The gateway records any returned result as a `response` event, so the Dogwood policies read output fields (`output.status: "refunded"`, `output.verified: true`) to count only what really happened (`rulesdemo/lambdas/tools/handler.py` header).
 

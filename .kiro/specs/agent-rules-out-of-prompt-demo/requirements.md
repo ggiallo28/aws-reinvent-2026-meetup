@@ -264,7 +264,7 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. WHEN `issue_refund` is called with an `amount_cents` equal to what is left on the order, THE Aurora_Rules SHALL save the refund.
 5. WHEN the database refuses the write THE Tool_Layer SHALL return a text whose last sentence starts with `Next:` and states the next action: `Next: do not issue a smaller refund on your own. Tell the user how much can still be refunded on this order and ask whether to refund that amount.`
 
-**Current state:** built and checked (criteria 1, 2, 3); criterion 4 built, not checked; criterion 5 not built  
+**Current state:** built and checked (criteria 1, 2, 3); criterion 4 built, not checked; criterion 5 built and checked (`rulesdemo/runs/2026-11-25/checks-data-0021.txt`, section B; `tests/test_errors.py`)  
 **Evidence:** `databases/aurora/rules/06_refund_within_order_total.sql`; `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B: "at most 5000"); `tests/test_schema_pg.py` (`test_refund_above_order_total_is_rejected_with_the_rule_name`, `test_sum_of_refunds_counts`, `test_refund_within_total_is_saved_as_draft`).  
 **Gap:** no test for criterion 4: T12. The rule fails under concurrent requests until the lock of Requirement 25: T11. The `Next:` sentence of criterion 5: T29.
 
@@ -281,7 +281,7 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. WHEN the row of `tier_limits` for a tier changes, THE Aurora_Rules SHALL apply the new limit to the next refund with no code change.
 5. WHEN the database refuses the write THE Tool_Layer SHALL return a text whose last sentence starts with `Next:` and states the next action: `Next: do not issue a smaller refund on your own. Tell the user how much can still be refunded today and ask whether to refund that amount.`
 
-**Current state:** built and checked (criteria 1, 2, 4); criterion 3 built, not checked; criterion 5 not built  
+**Current state:** built and checked (criteria 1, 2, 4); criterion 3 built, not checked; criterion 5 built and checked (`rulesdemo/runs/2026-11-25/checks-data-0021.txt`, section C; `tests/test_errors.py`)  
 **Evidence:** `databases/aurora/rules/07_refund_daily_limit.sql`; `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section C) and `checks-limit-2030.txt` (section L4); `tests/test_schema_pg.py` (`test_daily_limit_holds_across_sessions_and_orders`, `test_the_daily_limit_is_business_data_read_from_the_tier`).  
 **Gap:** no test for criterion 3: T12. Concurrency: T11. Which rule answers when a refund breaks both R6 and R7: OQ-6. The `Next:` sentence of criterion 5: T29.
 
@@ -296,7 +296,7 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 2. WHEN a customer calls `issue_refund` on an order of that customer, THE Aurora_Rules SHALL save the refund.
 3. WHEN the database refuses the write THE Tool_Layer SHALL return a text whose last sentence starts with `Next:` and states the next action: `Next: if the user's order is one of the valid ones written differently (1001 for O-1001), call again with that order_id. Otherwise ask the user which order they mean.`
 
-**Current state:** built and checked (criteria 1, 2); criterion 3 not built  
+**Current state:** built and checked (criteria 1, 2); criterion 3 built and checked (`rulesdemo/runs/2026-11-25/checks-data-0021.txt`, section B; `tests/test_errors.py`)  
 **Evidence:** `databases/aurora/rules/10_schema_validation.sql` (key `refund_order_belongs_to_customer`), `databases/aurora/access.sql` (row policy `refunds_agent_own`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B: "Valid order_id: O-1001, O-1002, O-1003, O-1004."); `tests/test_schema_pg.py` (`test_order_of_another_customer_is_rejected`).  
 **Gap:** exit code on failure: T10. The `Next:` sentence of criterion 3: T29.
 
@@ -313,9 +313,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. WHEN `customer1` and `customer2` call `list_my_orders`, THE Tool_Layer SHALL return different order lists.
 5. WHEN the database refuses the access THE Tool_Layer SHALL return a text whose last sentence starts with `Next:` and states the next action: `Next: do not retry with this id. Use the current customer's own data, or tell the user you have no access to it.`
 
-**Current state:** built and checked (criteria 1 to 4); criterion 5 not built  
+**Current state:** built and checked (criteria 1 to 4); criterion 5 built and checked for the refusals rendered by `guards/errors.py` (`tests/test_errors.py`), not built for the refusal of `read_customer_pii`, a fixed text in `rulesdemo/lambdas/tools/handler.py` with no `Next:` sentence  
 **Evidence:** `databases/aurora/access.sql` (row policies); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section A); `tests/test_schema_pg.py` (`test_agent_sees_only_its_customer`, `test_customer_rows_are_filtered_per_customer`).  
-**Gap:** exit code on failure: T10. The `Next:` sentence of criterion 5: T29.
+**Gap:** exit code on failure: T10. The `Next:` sentence of criterion 5 for `read_customer_pii`: not scheduled; T29 left `handler.py` unchanged.
 
 ### Requirement 15: R10, the agent cannot approve, a person does (Aurora grants and trigger, tested, local only)
 
@@ -416,13 +416,13 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 
 1. WHEN the database refuses a write that names a known rule, THE Tool_Layer SHALL return one line that starts with `REJECTED (<rule>). Not saved.`, names the parameter to change and never names a tool.
 2. WHERE valid values exist, THE Tool_Layer SHALL return at most 10 of them, read as the agent's own database role so that row security filters them.
-3. IF the rule cannot be classified, THEN THE Tool_Layer SHALL return `REJECTED (unknown). Not saved. The database refused this write. Check the values and try again.` and SHALL write the raw message to the log, not to the model.
+3. IF the rule cannot be classified, THEN THE Tool_Layer SHALL return `REJECTED (unknown). Not saved. The database refused this write. Next: do not repeat the same call. Tell the user it could not be saved.` and SHALL write the raw message to the log, not to the model.
 4. WHILE the variable `REJECTION_MODE` is `raw`, THE Tool_Layer SHALL pass the database message through untouched.
 5. WHILE the tool Lambda is at rest, THE Tool_Layer SHALL run with `DB_PROFILE=constrained` and `REJECTION_MODE=instructive`.
 6. WHEN the database refuses a write that names a known rule THE Tool_Layer SHALL return a text of three parts in this order: the sentence of criterion 1, `Valid <parameter>: ...` when there are values (criterion 2), and one last sentence that starts with `Next:` and states the next action of that rule, as the table of `design.md` gives it.
-7. IF the rule cannot be classified, THEN THE Tool_Layer SHALL end the text with `Next: do not repeat the same call. Tell the user it could not be saved.`, in place of the closing sentence `Check the values and try again.` of criterion 3.
+7. IF the rule cannot be classified, THEN THE Tool_Layer SHALL end the text with `Next: do not repeat the same call. Tell the user it could not be saved.`, as the closing sentence of criterion 3.
 
-**Current state:** built and checked (criteria 1 to 5); criteria 6 and 7 not built  
+**Current state:** built and checked (criteria 1 to 5); criteria 6 and 7 built and checked (`tests/test_errors.py`, `rulesdemo/runs/2026-11-25/checks-data-0021.txt`)  
 **Evidence:** `guards/errors.py`; `tests/test_errors.py` (14 tests, in the 47 passed of `rulesdemo/runs/2026-11-25/checks-pytest-2028.txt`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B); the Lambda variables in `rulesdemo/agentcore/cdk/lib/data-layer.ts`.  
 **Gap:** criterion 5 is checked by hand today; `menu.py status` checks it: T7. The `Next:` sentences of criteria 6 and 7: T29.
 
@@ -528,7 +528,7 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 8. THE Demo_System SHALL report the result as measured, including a prompt that held.
 9. WHEN a conversation starts THE harness SHALL have no memory configured, so that no conversation can read anything from an earlier one.
 
-**Current state:** not built; criterion 9 not built  
+**Current state:** not built; criterion 9 built and checked (`rulesdemo/runs/2026-11-25/checks-harness-memory-0021.txt`, `rulesdemo/runs/2026-11-25/checks-menu-ask-0021.txt`)  
 **Evidence:** `rulesdemo/run_ablation.py` runs five configurations on one harness with the prompt per call; `rulesdemo/run_trials.py` ran the 12 requests on two harnesses (`rulesdemo/runs/2026-11-25/trials-prompt.jsonl`, `trials-gateway.jsonl`). No result line carries hashes, and no `.meta.json` exists. The earlier series are described in `rulesdemo/runs/2026-11-25/INDEX.md`.  
 **Gap:** T13, T14 (runner and analysis); T20 (tier 1), T21 (tier 2), T22 (tier 3, optional, off by default); each paid run requires the human's ok. Criterion 9: T30.
 

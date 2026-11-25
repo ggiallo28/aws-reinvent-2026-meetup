@@ -100,14 +100,14 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: none (local PostgreSQL container, no AWS)
   - _Requirements: 11, 12, 16, 25_
 
-- [ ] 29. T29 Refusals state the next action
+- [x] 29. T29 Refusals state the next action
   - Owner: Kiro   Depends on: T11
   - Definition of done: `guards/errors.py` holds a `NEXT` text for every rule and `render()` appends it as the last part, the sentence and the valid values unchanged character for character; `tests/test_errors.py` is updated, a test checks that every rule has a `NEXT` text starting with `Next:` and that none names a tool, and more tests pass than before; after one deploy shared with T30, the texts that `data_checks.py` prints for the order total and for another customer's order end with their `Next:` sentence; the three direct checks are green after it
   - Evidence produced: `guards/errors.py`, `tests/test_errors.py`, `rulesdemo/runs/<date>/checks-deploy-preview-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-data-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-limit-<HHMM>.txt`
   - Cost: deploy under $0.10, requires the human's ok before running
   - _Requirements: 11, 12, 13, 14, 21_
 
-- [ ] 30. T30 Harness memory off
+- [x] 30. T30 Harness memory off
   - Owner: Claude   Depends on: T11
   - Definition of done: the `memory:` block of the three harness files holds the form that turns memory off, taken from the API reference the file's comment links to, and no other line changes; after the deploy shared with T29, the configuration each running harness returns holds no memory; `menu.py status` exits 0; one `menu.py ask` conversation as `customer1` lists the four orders and mentions no earlier request
   - Evidence produced: `rulesdemo/app/GatewayRules/harness.yaml`, `rulesdemo/app/PromptRules/harness.example.yaml`, `rulesdemo/runs/<date>/checks-menu-status-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-menu-ask-<HHMM>.txt`, the read-back of both harness configurations under `rulesdemo/runs/<date>/`

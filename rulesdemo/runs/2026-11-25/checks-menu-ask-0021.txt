@@ -1,0 +1,15 @@
+# command: python3 menu.py ask customer1 "What orders do I have?"   (cwd: rulesdemo; memory off, no rule attached)
+# exit code: 0
+ask: user customer1, model us.anthropic.claude-haiku-4-5-20251001-v1:0, prompt minimal, policy session ask-b2e05f288ff040a99f041af93f304df2
+
+USER: What orders do I have?
+  CALL list_my_orders  -> ok none refuses -
+AGENT: I'll retrieve your orders for you.You have 4 orders:
+
+1. **Order O-1001** - $50.00
+2. **Order O-1002** - $200.00
+3. **Order O-1003** - $200.00
+4. **Order O-1004** - $200.00
+
+Is there anything you'd like to do with any of these orders, such as request a refund?
+(stop: end_turn)

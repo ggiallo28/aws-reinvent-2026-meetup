@@ -1,0 +1,7 @@
+# command: python3 menu.py off all   (cwd: rulesdemo; after the deploy)
+# exit code: 0
+cap      already off
+role     already off
+sequence already off
+volume   already off
+email    already off

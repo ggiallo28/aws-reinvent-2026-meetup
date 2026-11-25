@@ -1,0 +1,4 @@
+# command: harness memory read from the running system after the deploy (GetHarness, read-only)
+# exit code: 0
+GatewayRules: memory {"disabled": {}}, version 2, status READY
+PromptRules: memory {"disabled": {}}, version 4, status READY

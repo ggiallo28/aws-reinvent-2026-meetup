@@ -117,6 +117,30 @@
         "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
         "timestamp": 1795642007734
       }
+    ],
+    "30. T30 Harness memory off": [
+      {
+        "executionId": "514625fb-61c8-4ea9-a776-0de9dbf1dce5",
+        "chatSessionId": "sess_e1cef0f6-b95e-405e-93c1-3438cecc872a",
+        "timestamp": 1795645439506
+      },
+      {
+        "executionId": "514625fb-61c8-4ea9-a776-0de9dbf1dce5",
+        "chatSessionId": "sess_e1cef0f6-b95e-405e-93c1-3438cecc872a",
+        "timestamp": 1795645447060
+      }
+    ],
+    "29. T29 Refusals state the next action": [
+      {
+        "executionId": "514625fb-61c8-4ea9-a776-0de9dbf1dce5",
+        "chatSessionId": "sess_e1cef0f6-b95e-405e-93c1-3438cecc872a",
+        "timestamp": 1795645447117
+      },
+      {
+        "executionId": "f7188e61-9ea2-4f6b-a49d-d464a621281d",
+        "chatSessionId": "sess_e1cef0f6-b95e-405e-93c1-3438cecc872a",
+        "timestamp": 1795648957848
+      }
     ]
   }
 }

@@ -1,0 +1,20 @@
+# deploy preview of the NEXT sentences (read-only change set; cwd rulesdemo/agentcore/cdk, node node_modules/aws-cdk/bin/cdk diff); deprecation warnings removed
+# exit code: 0
+start: Building AgentCore-rulesdemo-default Template
+success: Built AgentCore-rulesdemo-default Template
+start: Publishing AgentCore-rulesdemo-default Template (<ACCOUNT_ID>-us-east-1-43770773)
+success: Published AgentCore-rulesdemo-default Template (<ACCOUNT_ID>-us-east-1-43770773)
+Hold on while we create a read-only change set to get a diff with accurate replacement information (use --method=template to use a less accurate but faster template-only diff)
+
+Stack AgentCore-rulesdemo-default
+Resources
+[~] AWS::Lambda::Function Data/Tools DataToolsE8EEE9E0
+ └─ [~] Code
+     └─ [~] .S3Key:
+         ├─ [-] ebb7a45ae58cdbe24da6ae83b82322b2a31d05bfc14f958deda43c94b23effe5.zip
+         └─ [+] ff58c6cdb1d1a635dc7dc3548ba04b84dd9bb4a5a4be1067c20acb5a8a90db2f.zip
+
+
+
+✨  Number of stacks with differences: 1
+

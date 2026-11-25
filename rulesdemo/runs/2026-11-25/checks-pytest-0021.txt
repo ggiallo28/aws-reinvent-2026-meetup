@@ -1,0 +1,4 @@
+# command: python3 -m pytest tests -q   (after the deploy of the NEXT sentences)
+# exit code: 0
+.........................................................                [100%]
+57 passed in 29.12s
