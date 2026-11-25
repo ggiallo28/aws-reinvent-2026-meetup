@@ -1,0 +1,57 @@
+[
+  {
+    "name": "verify_customer",
+    "description": "Verify the identity of the customer who owns an order.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "description": "Order identifier"
+        }
+      },
+      "required": [
+        "order_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "verified": {
+          "type": "boolean"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "name": "read_customer_pii",
+    "description": "Read the personal data of a customer (name and email).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "type": "string",
+          "description": "Customer identifier"
+        }
+      },
+      "required": [
+        "customer_id"
+      ]
+    }
+  },
+  {
+    "name": "list_my_orders",
+    "description": "List the orders of the current customer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  }
+]

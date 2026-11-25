@@ -1,0 +1,15 @@
+// RULE: "No refund unless the customer was verified earlier in this conversation."
+// Layer: Dogwood, sequence. Uses ::response, so a denied or failed verification does not count.
+// History is per session. Window max 24h. One policy per action.
+// STATUS: draft, not validated.
+forbid (
+    principal,
+    action == AgentCore::Action::"refunds___issue_refund",
+    resource == AgentCore::Gateway::"<gateway-arn>"
+)
+unless temporal {
+    formerly within 1h AgentCore::Action::"customers___verify_customer"::response{
+        eventResource: resource,
+        input.order_id: context.input.order_id
+    }
+};

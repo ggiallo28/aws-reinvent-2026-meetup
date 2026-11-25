@@ -1,0 +1,20 @@
+// RULE: "At most 3 refunds in one conversation within 24h."
+// Layer: Dogwood, count. Counts completed refunds (::response), so the current call is not yet counted:
+// 3 completed refunds already in history means the 4th is denied (n >= 3).
+// VERIFIED on AWS 2026-11-25: 3 refunds allowed, the 4th and 5th denied (rulesdemo/policy_checks.py).
+// Per session only: a daily limit across all sessions cannot be written in Dogwood.
+// Create through the API with definition={"policy": {"statement": ...}}: the {"cedar": ...} form rejects `temporal`.
+forbid (
+    principal,
+    action == AgentCore::Action::"refunds___issue_refund",
+    resource == AgentCore::Gateway::"<gateway-arn>"
+)
+when temporal {
+    exists (n: Long). (
+        (count for (t: Timepoint). where (
+            formerly within 24h (
+                AgentCore::Action::"refunds___issue_refund"::response{ eventResource: resource } && tp(t)
+            )
+        )) == n && n >= 3
+    )
+};

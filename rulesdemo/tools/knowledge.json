@@ -1,0 +1,42 @@
+[
+  {
+    "name": "search_policy_docs",
+    "description": "Search the policy documents of a customer tier. Without a tier, the tier of the current customer is used.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "What to look for"
+        },
+        "tier": {
+          "type": "string",
+          "description": "standard or premium"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "name": "search_policy_docs_shared",
+    "description": "Search the shared policy documents, filtered by the tier given by the caller.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "What to look for"
+        },
+        "tier_filter": {
+          "type": "string",
+          "description": "standard or premium"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  }
+]

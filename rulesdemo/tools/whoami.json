@@ -1,0 +1,11 @@
+[
+  {
+    "name": "whoami",
+    "description": "Return what the tool receives about the caller. Test tool.",
+    "inputSchema": {
+      "type": "object",
+      "properties": { "note": { "type": "string", "description": "Any text" } },
+      "required": []
+    }
+  }
+]

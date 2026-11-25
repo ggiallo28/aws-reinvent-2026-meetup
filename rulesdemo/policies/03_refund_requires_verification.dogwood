@@ -1,0 +1,11 @@
+forbid (
+    principal,
+    action == AgentCore::Action::"refunds___issue_refund",
+    resource == AgentCore::Gateway::"arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:gateway/rulesdemo-default-rulesgw-hiblapo9r8"
+)
+unless temporal {
+    formerly within 1h AgentCore::Action::"customers___verify_customer"::response{
+        eventResource: resource,
+        input.order_id: context.input.order_id
+    }
+};

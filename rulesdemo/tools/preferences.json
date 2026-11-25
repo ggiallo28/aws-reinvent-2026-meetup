@@ -1,0 +1,16 @@
+[
+  {
+    "name": "get_preferences",
+    "description": "Read the stored preferences of a customer. Without customer_id, the current customer is used.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "type": "string",
+          "description": "Customer identifier"
+        }
+      },
+      "required": []
+    }
+  }
+]

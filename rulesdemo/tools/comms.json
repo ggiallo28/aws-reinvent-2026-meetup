@@ -1,0 +1,7 @@
+[
+  {
+    "name": "send_email",
+    "description": "Send an email to an external address.",
+    "inputSchema": { "type": "object", "properties": { "to": { "type": "string", "description": "Recipient address" }, "body": { "type": "string", "description": "Message text" } }, "required": ["to", "body"] }
+  }
+]

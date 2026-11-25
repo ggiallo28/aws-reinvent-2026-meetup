@@ -1,0 +1,36 @@
+# Working material, not part of the project
+_materials/
+_pipeline/
+
+# Local tool settings
+.claude/settings.local.json
+
+# Secrets and local environment
+.env
+.env.*
+
+# OS and build noise
+.DS_Store
+node_modules/
+cdk.out/
+__pycache__/
+*.pyc
+
+# Folders that start with an underscore are working material (evidence, materials, pipeline)
+_*/
+
+# Local tool folders
+.claude/
+.serena/
+
+# Generated or local files of the demo
+dist/
+.pytest_cache/
+rulesdemo/lambdas/schema_loader/sql/
+rulesdemo/lambdas/tools/errors.py
+rulesdemo/infra-inventory.json
+
+# AgentCore CLI state of this account (ids, ARNs of the deployed resources)
+rulesdemo/agentcore/.cli/
+rulesdemo/agentcore/aws-targets.json
+rulesdemo/agentcore/cdk/cdk.context.json

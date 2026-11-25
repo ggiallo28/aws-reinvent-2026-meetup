@@ -1,0 +1,143 @@
+{
+  "name": "rulesdemo",
+  "version": 2,
+  "managedBy": "CDK",
+  "runtimes": [],
+  "memories": [],
+  "knowledgeBases": [],
+  "credentials": [],
+  "evaluators": [],
+  "onlineEvalConfigs": [],
+  "agentCoreGateways": [
+    {
+      "name": "plaingw",
+      "protocolType": "None",
+      "description": "Gateway without policy engine, for the rules-in-prompt harness",
+      "targets": [
+        {
+          "name": "plainrefunds",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-issue-refund",
+            "toolSchemaFile": "tools/refunds.json"
+          }
+        },
+        {
+          "name": "plaincustomers",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-menu-tools",
+            "toolSchemaFile": "tools/customers.json"
+          }
+        },
+        {
+          "name": "plaincomms",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-menu-tools",
+            "toolSchemaFile": "tools/comms.json"
+          }
+        }
+      ],
+      "authorizerType": "AWS_IAM",
+      "enableSemanticSearch": false,
+      "exceptionLevel": "NONE"
+    },
+    {
+      "name": "rulesgw",
+      "protocolType": "None",
+      "description": "Rules demo gateway (JWT, policy engine, identity interceptor)",
+      "targets": [
+        {
+          "name": "refunds",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-tools",
+            "toolSchemaFile": "tools/refunds.json"
+          }
+        },
+        {
+          "name": "customers",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-tools",
+            "toolSchemaFile": "tools/customers.json"
+          }
+        },
+        {
+          "name": "comms",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-tools",
+            "toolSchemaFile": "tools/comms.json"
+          }
+        },
+        {
+          "name": "who",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-whoami",
+            "toolSchemaFile": "tools/whoami.json"
+          }
+        },
+        {
+          "name": "knowledge",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-tools",
+            "toolSchemaFile": "tools/knowledge.json"
+          }
+        },
+        {
+          "name": "preferences",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rulesdemo-tools",
+            "toolSchemaFile": "tools/preferences.json"
+          }
+        }
+      ],
+      "authorizerType": "CUSTOM_JWT",
+      "authorizerConfiguration": {
+        "customJwtAuthorizer": {
+          "discoveryUrl": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_6jompFT96/.well-known/openid-configuration",
+          "allowedClients": [
+            "7stva20hgrmgjbk528vtlugh7h"
+          ]
+        }
+      },
+      "enableSemanticSearch": false,
+      "exceptionLevel": "NONE",
+      "policyEngineConfiguration": {
+        "policyEngineName": "rulesengine",
+        "mode": "ENFORCE"
+      }
+    }
+  ],
+  "policyEngines": [
+    {
+      "name": "rulesengine",
+      "policies": [
+        {
+          "name": "base_permit",
+          "statement": "permit (\n    principal,\n    action,\n    resource == AgentCore::Gateway::\"arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:gateway/rulesdemo-default-rulesgw-hiblapo9r8\"\n);\n",
+          "sourceFile": "policies/00_base_permit.cedar",
+          "validationMode": "IGNORE_ALL_FINDINGS",
+          "enforcementMode": "ACTIVE",
+          "authorizationPhase": "INITIATE"
+        }
+      ]
+    }
+  ],
+  "configBundles": [],
+  "harnesses": [
+    {
+      "name": "PromptRules",
+      "path": "app/PromptRules"
+    },
+    {
+      "name": "GatewayRules",
+      "path": "app/GatewayRules"
+    }
+  ]
+}
