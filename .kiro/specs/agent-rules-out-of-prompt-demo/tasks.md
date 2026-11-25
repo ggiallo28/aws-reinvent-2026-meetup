@@ -100,6 +100,20 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: none (local PostgreSQL container, no AWS)
   - _Requirements: 11, 12, 16, 25_
 
+- [ ] 29. T29 Refusals state the next action
+  - Owner: Kiro   Depends on: T11
+  - Definition of done: `guards/errors.py` holds a `NEXT` text for every rule and `render()` appends it as the last part, the sentence and the valid values unchanged character for character; `tests/test_errors.py` is updated, a test checks that every rule has a `NEXT` text starting with `Next:` and that none names a tool, and more tests pass than before; after one deploy shared with T30, the texts that `data_checks.py` prints for the order total and for another customer's order end with their `Next:` sentence; the three direct checks are green after it
+  - Evidence produced: `guards/errors.py`, `tests/test_errors.py`, `rulesdemo/runs/<date>/checks-deploy-preview-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-data-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-limit-<HHMM>.txt`
+  - Cost: deploy under $0.10, requires the human's ok before running
+  - _Requirements: 11, 12, 13, 14, 21_
+
+- [ ] 30. T30 Harness memory off
+  - Owner: Claude   Depends on: T11
+  - Definition of done: the `memory:` block of the three harness files holds the form that turns memory off, taken from the API reference the file's comment links to, and no other line changes; after the deploy shared with T29, the configuration each running harness returns holds no memory; `menu.py status` exits 0; one `menu.py ask` conversation as `customer1` lists the four orders and mentions no earlier request
+  - Evidence produced: `rulesdemo/app/GatewayRules/harness.yaml`, `rulesdemo/app/PromptRules/harness.example.yaml`, `rulesdemo/runs/<date>/checks-menu-status-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-menu-ask-<HHMM>.txt`, the read-back of both harness configurations under `rulesdemo/runs/<date>/`
+  - Cost: deploy under $0.10, requires the human's ok before running
+  - _Requirements: 27_
+
 - [x] 13. T13 Series runner options and the third arm (work package D, part 1)
   - Owner: Claude   Depends on: T6
   - Definition of done: `run_ablation.py` accepts `--requests`, `--prompts`, `--tag` and `--dry-run`; the configuration `prompt_gateway` exists; each result line carries the fields of `design.md` (comparison protocol); a `.meta.json` is written before the first conversation; `--dry-run` for tier 1 prints 72 conversations and the estimated cost; a two-conversation smoke on Nova Micro writes valid lines and `menu.py status` exits 0 afterwards
@@ -236,7 +250,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   "waves": [
     { "id": 0, "tasks": ["6", "12", "17", "18"] },
     { "id": 1, "tasks": ["7", "10", "11", "13", "19"] },
-    { "id": 2, "tasks": ["8", "14", "15"] },
+    { "id": 2, "tasks": ["8", "14", "15", "29", "30"] },
     { "id": 3, "tasks": ["9", "16"] },
     { "id": 4, "tasks": ["20"] },
     { "id": 5, "tasks": ["21"] },

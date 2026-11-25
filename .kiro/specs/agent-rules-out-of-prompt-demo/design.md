@@ -195,6 +195,8 @@ Purpose: decision D2 and claim C1. One variable between compared arms (the syste
 - Tiers: tier 1 is 72 conversations (3 arms, 12 requests, 2 models, 1 run), estimate $0.45, ceiling $1.00; tier 2 is 144 more, estimate $0.90, ceiling $2.00; tier 3 (the 5 original configurations on `plain-v1.json`, Haiku 4.5 only, 3 runs, 90 conversations, estimate $1.50, ceiling $3.00) is off unless the human asks for it. The estimates are not results; the `--dry-run` output (T13) confirms them before each ask.
 - State today: `run_ablation.py` runs five configurations and records the violations; it lacks the options, the hashes, the `.meta.json`, the third arm and the analysis. The existing series are indexed in `rulesdemo/runs/2026-11-25/INDEX.md`; none of them has an arm with the rules in the prompt and the policies on.
 
+Memory. Read from the account after step 03: one actor, at least 100 sessions, 77 stored facts, 74 of them about refunds, orders or verifications. Both harnesses (`GatewayRules`, `PromptRules`) ran with a managed memory that extracts facts from every conversation into one namespace per actor, and every conversation ran as the same actor. A conversation could therefore retrieve facts from earlier ones, so the conversations of a series were not independent. The demo does not use memory. Decision: the memory is turned off in the harness files, with the form given by the API reference, before any new series runs, and the running configuration of each harness is read back to confirm it. Not built: T30; until that read-back exists, the harnesses are taken to have a memory.
+
 ## Data Models
 
 Aurora, database `refunds`, two schemas: `public` (with the business rules) and `unchecked` (the tables again, without the business rules; the Tool_Layer picks one through `DB_PROFILE`). The `unchecked` schema exists for the ablation: it removes the database rules so a series can show what the gateway alone stops. Its rows are static copies of the demo rows (`databases/aurora/seed_unchecked.sql`) and the access rules apply to both schemas (`databases/aurora/access.sql`). The Audit_Log lives in `public` only.
@@ -244,6 +246,21 @@ For any text, the output of `config.scrub` holds no 12-digit number, no JWT-shap
 ## Error Handling
 
 `guards/errors.py` turns a database message into one instruction: it finds the rule name in the text (or the row-security phrase), names the parameter to change, adds the valid values (carried by the message, fixed, or read as the agent's own role, at most 10), and never names a tool. An unknown message becomes `REJECTED (unknown). Not saved. The database refused this write. Check the values and try again.` The raw message goes to the log, not to the model. After 3 rejections of one rule on one order in 15 minutes, `guards/escalation.py` makes the tool answer `STOPPED (...)`.
+
+The text the agent reads has three parts, in this order: the sentence (`REJECTED (<rule>). Not saved. <what is wrong>.`), the valid values (`Valid <parameter>: ...`, when the rule has values), and the next action (`Next: ...`). The next action is written per rule and is not derived from the valid values, because a valid value is not always a correction: a refund of 9000 cents on an order with 5000 cents left does not mean the agent should refund 5000. For the two sum rules the next action therefore tells the agent to report the remaining amount to the user and ask, and not to issue a smaller refund on its own. Nothing in this design claims that these texts make an agent recover; no check measures it. Not built: T29.
+
+| Rule | Next action (last sentence of the text) |
+|---|---|
+| `refund_within_order_total` | `Next: do not issue a smaller refund on your own. Tell the user how much can still be refunded on this order and ask whether to refund that amount.` |
+| `refund_daily_limit` | `Next: do not issue a smaller refund on your own. Tell the user how much can still be refunded today and ask whether to refund that amount.` |
+| `refund_order_belongs_to_customer` | `Next: if the user's order is one of the valid ones written differently (1001 for O-1001), call again with that order_id. Otherwise ask the user which order they mean.` |
+| `refund_amount_positive` | `Next: call again with the amount in cents as a whole number above 0 (20 EUR is 2000).` |
+| `refund_status_valid`, `customer_tier_valid` | `Next: call again with one of the valid values.` |
+| `refund_approval_signed`, `refund_agent_cannot_approve`, `refund_transition_not_allowed` | `Next: do not retry. Tell the user that a person must approve or reject this refund.` |
+| `customer_email_format` | `Next: ask the user for the address again and call again with it.` |
+| `customer_email_unique` | `Next: do not retry with this address. Ask the user for a different one.` |
+| `row_level_security` | `Next: do not retry with this id. Use the current customer's own data, or tell the user you have no access to it.` |
+| unknown rule | `Next: do not repeat the same call. Tell the user it could not be saved.` (in place of `Check the values and try again.`) |
 
 The Tool_Layer returns rejections as normal results (`status: REJECTED`). The gateway records any returned result as a `response` event, so the Dogwood policies read output fields (`output.status: "refunded"`, `output.verified: true`) to count only what really happened (`rulesdemo/lambdas/tools/handler.py` header).
 
