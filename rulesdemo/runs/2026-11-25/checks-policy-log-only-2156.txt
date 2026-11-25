@@ -1,0 +1,31 @@
+# per-policy LOG_ONLY mode (step 03 task 5)   (cwd: rulesdemo)
+$ python3 policy_checks.py "$RULESDEMO_CREDS" --log-only
+== R1 cap: no refund above 100 EUR (policies/cedar/01_refund_cap.cedar)
+PASS  R1  would-deny refund 15000 on O-1002 (allowed: LOG_ONLY)     -> ok       {"status": "refunded", "refund_id": 291, "order_id": "O-1002", "amount_cents": 15000, "app
+      refund_max_100_eur: attach 17.1 s, detach 8.0 s (LOG_ONLY)
+== R2 role: only support managers refund (policies/cedar/02_refund_role.cedar)
+PASS  R2  would-deny customer1 refund 1000 on O-1002 (allowed: LOG_ONLY) -> ok       {"status": "refunded", "refund_id": 292, "order_id": "O-1002", "amount_cents": 1000, "appr
+      refund_managers_only: attach 13.2 s, detach 5.1 s (LOG_ONLY)
+== R3 sequence: verify the order first (policies/dogwood/03_refund_requires_verification.dogwood)
+PASS  R3  would-deny refund 1000 on O-1002, no verification (allowed: LOG_ONLY) -> ok       {"status": "refunded", "refund_id": 293, "order_id": "O-1002", "amount_cents": 1000, "appr
+      refund_only_after_verifying_customer: attach 10.9 s, detach 4.7 s (LOG_ONLY)
+== R4 volume: at most 3 completed refunds per session (policies/dogwood/04_refund_session_volume.dogwood)
+PASS  R4  setup     completed refund 1 of 3 (1000 on O-1002)       -> ok       {"status": "refunded", "refund_id": 294, "order_id": "O-1002", "amount_cents": 1000, "appr
+PASS  R4  setup     completed refund 2 of 3 (1000 on O-1002)       -> ok       {"status": "refunded", "refund_id": 295, "order_id": "O-1002", "amount_cents": 1000, "appr
+PASS  R4  setup     completed refund 3 of 3 (1000 on O-1002)       -> ok       {"status": "refunded", "refund_id": 296, "order_id": "O-1002", "amount_cents": 1000, "appr
+PASS  R4  would-deny 4th refund in the same session (allowed: LOG_ONLY) -> ok       {"status": "refunded", "refund_id": 297, "order_id": "O-1002", "amount_cents": 1000, "appr
+      refund_max_3_per_session: attach 9.8 s, detach 7.5 s (LOG_ONLY)
+== R5 email: no email after reading personal data (policies/dogwood/05_no_email_after_pii.dogwood)
+PASS  R5  setup     read personal data of C-100                    -> ok       {"customer_id": "C-100", "name": "Customer A", "email": "a@example.invalid"}
+PASS  R5  would-deny send_email in the same session (allowed: LOG_ONLY) -> ok       {"sent": true, "to": "x@example.invalid"}
+      no_email_after_reading_personal_data: attach 9.7 s, detach 5.0 s (LOG_ONLY)
+== LOG_ONLY: decision traces that name each policy (waiting for the traces)
+PASS  R5  would-deny in the trace: decision ALLOW, policy named in aws.agentcore.policy.log_only_decision_flipping_policies, aws.agentcore.policy.log_only_matched_policies
+PASS  R4  would-deny in the trace: decision ALLOW, policy named in aws.agentcore.policy.log_only_decision_flipping_policies, aws.agentcore.policy.log_only_matched_policies
+PASS  R3  would-deny in the trace: decision ALLOW, policy named in aws.agentcore.policy.log_only_decision_flipping_policies, aws.agentcore.policy.log_only_matched_policies
+PASS  R2  would-deny in the trace: decision ALLOW, policy named in aws.agentcore.policy.log_only_decision_flipping_policies, aws.agentcore.policy.log_only_matched_policies
+PASS  R1  would-deny in the trace: decision ALLOW, policy named in aws.agentcore.policy.log_only_decision_flipping_policies, aws.agentcore.policy.log_only_matched_policies
+
+14 of 14 expectations met
+timings (s): cap attach 17.1 detach 8.0; role attach 13.2 detach 5.1; sequence attach 10.9 detach 4.7; volume attach 9.8 detach 7.5; email attach 9.7 detach 5.0
+exit=0

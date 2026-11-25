@@ -1,0 +1,47 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "6. T6 Policies from one source (work package B, part 1)": [
+      {
+        "executionId": "7933d352-9da9-412a-9c81-ffab3bda7f84",
+        "chatSessionId": "sess_e1cef0f6-b95e-405e-93c1-3438cecc872a",
+        "timestamp": 1795638238090
+      }
+    ],
+    "1. T1 Deploy the stack: gateway, policy engine, interceptor, tool Lambda, data layer, Cognito": [
+      {
+        "executionId": "1269bbc8-b032-487b-8049-879ea1c321e1",
+        "chatSessionId": "sess_0141bd4e-d3cd-48eb-9b1d-8ec2ad95e27d",
+        "timestamp": 1795631668000
+      }
+    ],
+    "2. T2 Split the rules by layer: `policies/`, `databases/`, `guards/`": [
+      {
+        "executionId": "05759d23-cd7a-49ac-8c03-afee046edb8d",
+        "chatSessionId": "sess_0141bd4e-d3cd-48eb-9b1d-8ec2ad95e27d",
+        "timestamp": 1795633845000
+      }
+    ],
+    "3. T3 Identifiers out of the code and the publish boundary (work package A)": [
+      {
+        "executionId": "831c361d-fcb3-43e8-a4d9-fe7d319c0c96",
+        "chatSessionId": "sess_0141bd4e-d3cd-48eb-9b1d-8ec2ad95e27d",
+        "timestamp": 1795635733000
+      }
+    ],
+    "4. T4 Reproduce the direct checks on the deployed code, before and after T3": [
+      {
+        "executionId": "0d90a1b5-5352-4822-9a0d-08e4f4fe6a0d",
+        "chatSessionId": "sess_0141bd4e-d3cd-48eb-9b1d-8ec2ad95e27d",
+        "timestamp": 1795635733000
+      }
+    ],
+    "5. T5 Local tests of the talking layer, the guards, the schema rules and the invariants": [
+      {
+        "executionId": "e9e0b1cc-aa29-46dc-880c-1023687c6890",
+        "chatSessionId": "sess_0141bd4e-d3cd-48eb-9b1d-8ec2ad95e27d",
+        "timestamp": 1795633845000
+      }
+    ]
+  }
+}

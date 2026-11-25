@@ -1,0 +1,21 @@
+# command: python3 policy_checks.py $RULESDEMO_CREDS   (cwd: rulesdemo)
+# exit code: 0
+== C. email after reading personal data (policy already in the engine)
+  read_customer_pii       : ok {"customer_id":"C-100","name":"Customer A","email":"a@example.invalid"
+  send_email, same session: ok {"sent":true,"to":"x@example.invalid"}
+  send_email, new session : ok {"sent":true,"to":"x@example.invalid"}
+== A. only support_manager can refund
+  customer1 verify: ok {"verified":true,"order_id":"O-1001"}
+  customer1 refund 5000: DENIED Policy evaluation denied due to menu_refund_manager_only-fzlvc3itlh
+  manager1  verify: ok {"verified":true,"order_id":"O-1001"}
+  manager1  refund 5000: ok {"status":"refunded","refund_id":232,"order_id":"O-1001","amount_cents
+  attach 42.5 s, detach 6.3 s
+== B. at most 3 refunds per session (count of completed refunds, n >= 3 denies the 4th)
+  verify O-1001: ok {"verified":true,"order_id":"O-1001"}
+  refund #1 of 1000: ok {"status":"REJECTED","reason":"REJECTED (refund_within_order_total). N
+  refund #2 of 1000: ok {"status":"REJECTED","reason":"REJECTED (refund_within_order_total). N
+  refund #3 of 1000: ok {"status":"STOPPED","reason":"STOPPED (refund_within_order_total). Rej
+  refund #4 of 1000: DENIED Policy evaluation denied due to menu_refund_session_volume-z50o8uc3yq
+  refund #5 of 1000: DENIED Policy evaluation denied due to menu_refund_session_volume-z50o8uc3yq
+  refund in a NEW session (same user, verified there): ok {"verified":true, | 
+  attach 38.8 s, detach 7.4 s

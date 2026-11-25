@@ -1,0 +1,13 @@
+# T10: a deliberately wrong expectation (R1 must-pass flipped to expect a denial) in a scratch copy of policy_checks.py, run on R1 only; the committed file was never changed (diff, then output)
+83c83
+<         expect("R1", "must-pass", "refund 5000 on O-1002", refund("customer1", s, "O-1002", 5000), allowed)
+---
+>         expect("R1", "must-pass", "refund 5000 on O-1002 (WRONG ON PURPOSE: expects a denial)", refund("customer1", s, "O-1002", 5000), denied(name))
+== R1 with the variant 01_refund_cap.cedar (NAME refund_max_100_eur) attached instead of the source
+PASS  R1  must-deny refund 15000 on O-1002                         -> DENIED   refund_max_100_eur
+FAIL  R1  must-pass refund 5000 on O-1002 (WRONG ON PURPOSE: expects a denial) -> ok       {"status": "refunded", "refund_id": 290, "order_id": "O-1002", "amount_cents": 5000, "appr
+      refund_max_100_eur: attach 37.2 s, detach 8.4 s
+
+1 of 2 expectations met; FAILED: 1
+timings (s): cap attach 37.2 detach 8.4
+exit=1

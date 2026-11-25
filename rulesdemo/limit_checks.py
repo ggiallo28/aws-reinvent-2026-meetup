@@ -5,6 +5,7 @@ L2: Dogwood counts completed refunds (output.status = refunded), not refusals; a
     `verified: false` does not unlock a refund (output.verified = true is required).
 
 It attaches the menu rules `sequence` and `volume` for the L2 checks and removes them at the end.
+Exit 0 only when every check passes.
 usage: limit_checks.py CREDS.json
 """
 import json
@@ -35,17 +36,10 @@ def admin(sql):
 
 def call_in(tok, session, tool, args):
     """Like data_checks.call, but with a chosen policy session id (Dogwood history is per session)."""
-    import urllib.request
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args}}).encode()
-    req = urllib.request.Request(dc.GATEWAY_URL, data=body, headers={"Content-Type": "application/json", "Authorization": "Bearer " + tok,
-                                 "x-amzn-bedrock-agentcore-policy-session-id": session})
-    d = json.load(urllib.request.urlopen(req, timeout=90, context=dc.CTX))
-    if "error" in d:
-        return {"_denied": d["error"]["message"].split("[")[-1].rstrip("]")[:90]}
-    try:
-        return json.loads(d["result"]["content"][0]["text"])
-    except Exception:
-        return {"_text": str(d)[:160]}
+    r = menu.call(tok, tool, args, session=session)
+    if "_gateway_error" in r:
+        return {"_denied": r["_gateway_error"].split("[")[-1].rstrip("]")[:90]}
+    return r
 
 
 def main():
@@ -94,6 +88,7 @@ def main():
             print("  detach", key, menu.off(key))
     dc.reset()
     print("\n%d of %d checks passed" % (sum(dc.results), len(dc.results)))
+    sys.exit(0 if all(dc.results) else 1)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,4 @@
+# command: python3 menu.py call customer1 customers___verify_customer {"order_id": "O-1001"}   (cwd: rulesdemo)
+session call-4944485ff71146ada014fdc470528414
+customer1 customers___verify_customer {"order_id": "O-1001"} -> ok none refuses -
+{"verified": true, "order_id": "O-1001"}

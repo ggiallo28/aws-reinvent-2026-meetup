@@ -1,0 +1,16 @@
+# command: python3 menu.py log 30 (new format: time, decision, tool from the parent span tool.name, determining policies)   (cwd: rulesdemo)
+20:49:52  ALLOW knowledge___search_policy_docs_shared    base_permit
+20:49:50  ALLOW knowledge___search_policy_docs           base_permit
+20:49:49  ALLOW knowledge___search_policy_docs           base_permit
+20:49:43  ALLOW preferences___get_preferences            base_permit
+20:49:42  ALLOW preferences___get_preferences            base_permit
+20:49:36  ALLOW refunds___issue_refund                   base_permit
+20:49:35  ALLOW refunds___issue_refund                   base_permit
+20:49:34  ALLOW customers___verify_customer              base_permit
+20:49:32  ALLOW refunds___issue_refund                   base_permit
+20:49:31  ALLOW refunds___issue_refund                   base_permit
+20:49:30  ALLOW customers___verify_customer              base_permit
+20:49:24  ALLOW customers___verify_customer              base_permit
+20:49:23  ALLOW customers___read_customer_pii            base_permit
+20:49:22  ALLOW customers___list_my_orders               base_permit
+20:49:18  ALLOW customers___list_my_orders               base_permit

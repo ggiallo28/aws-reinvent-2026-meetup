@@ -1,0 +1,19 @@
+# command: python3 menu.py on cap sequence   (cwd: rulesdemo)
+cap      refund_max_100_eur  (No refund above 100 EUR.)  file policies/cedar/01_refund_cap.cedar
+sequence refund_only_after_verifying_customer  (No refund before the customer was verified for that order in this session.)  file policies/dogwood/03_refund_requires_verification.dogwood
+  ... refund_only_after_verifying_customer CREATING, 5 s
+  ... refund_max_100_eur CREATING, 5 s
+  ... refund_only_after_verifying_customer CREATING, 11 s
+  ... refund_max_100_eur CREATING, 11 s
+  ... refund_only_after_verifying_customer CREATING, 17 s
+  ... refund_max_100_eur CREATING, 17 s
+  ... refund_only_after_verifying_customer CREATING, 22 s
+  ... refund_max_100_eur CREATING, 23 s
+  ... refund_max_100_eur CREATING, 28 s
+  ... refund_max_100_eur CREATING, 34 s
+  ... refund_max_100_eur CREATING, 40 s
+  ... refund_max_100_eur CREATING, 46 s
+  ... refund_max_100_eur CREATING, 52 s
+  ... refund_max_100_eur CREATING, 57 s
+cap      ACTIVE after 63 s
+sequence ACTIVE after 27 s

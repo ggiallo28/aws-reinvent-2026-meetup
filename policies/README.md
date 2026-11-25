@@ -1,21 +1,19 @@
-# Policy library (drafts)
+# Policy library
 
-Verified on the live JWT gateway on 2026-11-25: 01 cap, 02 role, 03 sequence, 04 volume, 05 email after personal data (see `rulesdemo/policy_checks.py` and `LOG.md`). The rest is still a draft. Placeholders in angle brackets must be filled
-from the deployed gateway. Validate each one with the `writing-agentcore-policy` skill, then run it
-in LOG_ONLY before ENFORCE.
+This folder is the only source of the policy text. `rulesdemo/menu.py` and `rulesdemo/policy_checks.py` read the statements from these files and replace `<gateway-arn>` with the ARN of the deployed gateway at attach time; they hold no copy. Each file starts with a header (`RULE:`, `NAME:`, `KEY:`, `LAYER:`, `GUARANTEE:`); comment lines are dropped and the remaining lines are joined with a space before the statement is sent. 01 to 05 are the statements attached on the live JWT gateway and checked by `rulesdemo/policy_checks.py` (a must-deny and a must-pass each). 00 is attached by the project file at deploy time.
 
 | # | Plain English (for the assistant) | Layer | File | Needs |
 |---|---|---|---|---|
 | 1 | Refunds above 100 EUR are not allowed | Cedar | `cedar/01_refund_cap.cedar` | `amount_cents` integer in the tool schema |
 | 2 | Only support managers can issue refunds | Cedar | `cedar/02_refund_role.cedar` | real claim name from the token |
-| 3 | No refund unless the customer was verified earlier in the conversation | Dogwood | `dogwood/03_refund_requires_verification.dogwood` | `response` events recorded in ENFORCE |
-| 4 | At most 3 refunds per conversation in 24 hours | Dogwood | `dogwood/04_refund_session_volume.dogwood` | scripted 4-refund test for the count |
+| 3 | No refund before the customer was verified for that order in this session | Dogwood | `dogwood/03_refund_requires_verification.dogwood` | `response` events recorded in ENFORCE |
+| 4 | At most 3 completed refunds per session | Dogwood | `dogwood/04_refund_session_volume.dogwood` | scripted 4-refund test for the count |
 | 5 | No email after reading customer data in this conversation | Dogwood | `dogwood/05_no_email_after_pii.dogwood` | tools `read_customer_pii`, `send_email` |
-| 6 | A customer sees only their own orders and refunds | Data layer | `../sql/schema.sql` (row-level security) | tool layer sets `app.customer_id` per call |
+| 6 | A customer sees only their own orders and refunds | Data layer | `../databases/aurora/access.sql` (row-level security) | tool layer sets `app.customer_id` per call |
 | 0 | Base permit | Cedar | `cedar/00_base_permit.cedar` | demo only |
 
 Also in the data layer, already tested locally: refund within the order total, only a person approves,
-the agent role cannot insert an approved refund (`../sql/schema.sql`, `../tests/test_schema_pg.py`).
+the agent role cannot insert an approved refund (`../databases/aurora/rules/`, `../tests/test_schema_pg.py`).
 
 ## Traps to rehearse
 - `request` also matches a denied call. Use `response` to prove that a step completed.

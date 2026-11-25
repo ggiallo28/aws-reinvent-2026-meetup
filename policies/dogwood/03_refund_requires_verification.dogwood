@@ -1,15 +1,9 @@
-// RULE: "No refund unless the customer was verified earlier in this conversation."
-// Layer: Dogwood, sequence. Uses ::response, so a denied or failed verification does not count.
-// History is per session. Window max 24h. One policy per action.
-// STATUS: draft, not validated.
-forbid (
-    principal,
-    action == AgentCore::Action::"refunds___issue_refund",
-    resource == AgentCore::Gateway::"<gateway-arn>"
-)
-unless temporal {
-    formerly within 1h AgentCore::Action::"customers___verify_customer"::response{
-        eventResource: resource,
-        input.order_id: context.input.order_id
-    }
-};
+// RULE: "No refund before the customer was verified for that order in this session."
+// NAME: refund_only_after_verifying_customer
+// KEY: sequence
+// LAYER: Dogwood, sequence
+// GUARANTEE: tested
+// Uses ::response with output.verified: true, so a denied, failed or negative verification does not unlock a refund.
+// History is per session; the longest window is 24h. Created with definition {"policy": {"statement": ...}}.
+forbid (principal, action == AgentCore::Action::"refunds___issue_refund", resource == AgentCore::Gateway::"<gateway-arn>")
+unless temporal { formerly within 1h AgentCore::Action::"customers___verify_customer"::response{ eventResource: resource, input.order_id: context.input.order_id, output.verified: true } };

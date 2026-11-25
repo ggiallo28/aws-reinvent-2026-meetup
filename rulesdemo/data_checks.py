@@ -6,69 +6,32 @@ C. a rule across sessions and orders: the daily limit per customer
 D. DynamoDB: IAM decides by key (session tag), not the tool code
 E. S3 Vectors: IAM decides by index, plus the best-effort contrast (a filter chosen by the caller)
 
-It first clears the refunds and the rejection log with the admin role, so the run is repeatable.
+It first clears the refunds, the rejection log and the audit log with the admin role, so the run is repeatable.
+Exit 0 only when every check passes.
 usage: data_checks.py CREDS.json     (credentials are read from a private file and never printed)
 """
 import json
 import os
-import ssl
 import sys
-import time
-import urllib.error
-import urllib.request
-import uuid
 
-import boto3
-
-import config
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config  # noqa: E402
+import menu  # noqa: E402  (the one call helper; menu.py holds the gateway call, the tokens and the admin path)
 
 CFG = config.load()
 REGION = CFG["region"]
 GATEWAY_URL = CFG["gateway_url"]
-
-
-def _ctx():
-    try:
-        import certifi
-        return ssl.create_default_context(cafile=certifi.where())
-    except ImportError:
-        import botocore
-        return ssl.create_default_context(cafile=os.path.join(os.path.dirname(botocore.__file__), "cacert.pem"))
-
-
-CTX = _ctx()
-creds = json.load(open(sys.argv[1]))
-idp = boto3.client("cognito-idp", region_name=REGION)
+CTX = menu.CTX
+menu.use_creds(sys.argv[1])
 results = []
 
 
 def token(user):
-    return idp.initiate_auth(ClientId=creds["client"], AuthFlow="USER_PASSWORD_AUTH",
-                             AuthParameters={"USERNAME": user, "PASSWORD": creds["users"][user]})["AuthenticationResult"]["AccessToken"]
+    return menu.token(user)
 
 
 def call(tok, tool, args=None, retries=3):
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args or {}}}).encode()
-    for attempt in range(retries):
-        req = urllib.request.Request(GATEWAY_URL, data=body, headers={
-            "Content-Type": "application/json", "Authorization": "Bearer " + tok,
-            "x-amzn-bedrock-agentcore-policy-session-id": "chk-" + uuid.uuid4().hex})
-        try:
-            d = json.load(urllib.request.urlopen(req, timeout=90, context=CTX))
-        except urllib.error.HTTPError as e:
-            return {"_http": e.code, "_body": e.read().decode()[:200]}
-        if "error" in d:
-            return {"_gateway_error": d["error"]["message"][:160]}
-        r = d["result"]
-        text = r["content"][0]["text"] if r.get("content") else ""
-        if r.get("isError") and "internal error" in text.lower() and attempt < retries - 1:
-            time.sleep(15)  # Aurora may be resuming from its pause
-            continue
-        try:
-            return json.loads(text)
-        except ValueError:
-            return {"_text": text[:200]}
-    return {"_text": "gave up"}
+    return menu.call(tok, tool, args, retries=retries)
 
 
 def check(name, got, ok):
@@ -80,17 +43,8 @@ def check(name, got, ok):
 
 
 def reset():
-    cfg = boto3.client("lambda", region_name=REGION).get_function_configuration(FunctionName=CFG["loader_function"])["Environment"]["Variables"]
-    rds = boto3.client("rds-data", region_name=REGION)
-    for stmt in ("DELETE FROM refunds", "DELETE FROM rejection_log"):
-        for _ in range(20):
-            try:
-                rds.execute_statement(resourceArn=cfg["CLUSTER_ARN"], secretArn=cfg["ADMIN_SECRET_ARN"], database=cfg["DATABASE"], sql=stmt)
-                break
-            except rds.exceptions.DatabaseResumingException:
-                time.sleep(5)
-                continue
-    print("reset: refunds and rejection log cleared")
+    menu.reset_data()
+    print("reset: refunds, rejection log and audit log cleared")
 
 
 def ids(r):
@@ -154,8 +108,12 @@ def main():
     check("CONTRAST: a shared index with a caller-chosen filter leaks premium to standard",
           call(c1, "knowledge___search_policy_docs_shared", {"query": "refund", "tier_filter": "premium"}),
           lambda r: any("90 days" in d for d in r.get("documents", [])))
+    check("the shared index without a filter returns the standard documents",
+          call(c1, "knowledge___search_policy_docs_shared", {"query": "refund"}),
+          lambda r: any("30 days" in d for d in r.get("documents", [])) and not any("90 days" in d for d in r.get("documents", [])))
 
     print("\n%d of %d checks passed" % (sum(results), len(results)))
+    sys.exit(0 if all(results) else 1)
 
 
 if __name__ == "__main__":

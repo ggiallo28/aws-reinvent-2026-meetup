@@ -51,7 +51,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
 
 ### Open: work packages B to G
 
-- [ ] 6. T6 Policies from one source (work package B, part 1)
+- [-] 6. T6 Policies from one source (work package B, part 1)
   - Owner: Claude   Depends on: none
   - Definition of done: every file under `policies/` holds the attached statement with `<gateway-arn>` and a header with `RULE:`, `NAME:`, `KEY:`, `LAYER:` and `GUARANTEE:`; `menu.py` and the Checks load the policy text from those files and hold no copy; `policies/README.md` points to the current paths
   - Evidence produced: `policies/cedar/01_refund_cap.cedar`, `policies/cedar/02_refund_role.cedar`, `policies/dogwood/03_refund_requires_verification.dogwood`, `policies/dogwood/04_refund_session_volume.dogwood`, `policies/dogwood/05_no_email_after_pii.dogwood`, `rulesdemo/menu.py`; regression tails saved under `rulesdemo/runs/<date>/`
@@ -93,14 +93,14 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: deploy estimate under $0.10, ceiling $0.25; requires the human's ok before running, and a stop if the preview replaces a stateful resource
   - _Requirements: 11, 12, 25_
 
-- [ ] 12. T12 Tests for the database rules (work package C, part 2)
+- [-] 12. T12 Tests for the database rules (work package C, part 2)
   - Owner: Claude   Depends on: none
   - Definition of done: new tests in `tests/` for two connections racing on one order (one row), the 24-hour window of R7, a cross-customer insert refused by row security, a refund exactly equal to what is left on the order, and a valid customer insert accepted; the order in which the R6 and R7 triggers answer is recorded (resolves OQ-6); the local tests are green
   - Evidence produced: `tests/test_schema_pg.py`, `tests/test_invariants_pg.py`, `rulesdemo/runs/<date>/checks-pytest-<HHMM>.txt`
   - Cost: none (local PostgreSQL container, no AWS)
   - _Requirements: 11, 12, 16, 25_
 
-- [ ] 13. T13 Series runner options and the third arm (work package D, part 1)
+- [-] 13. T13 Series runner options and the third arm (work package D, part 1)
   - Owner: Claude   Depends on: T6
   - Definition of done: `run_ablation.py` accepts `--requests`, `--prompts`, `--tag` and `--dry-run`; the configuration `prompt_gateway` exists; each result line carries the fields of `design.md` (comparison protocol); a `.meta.json` is written before the first conversation; `--dry-run` for tier 1 prints 72 conversations and the estimated cost; a two-conversation smoke on Nova Micro writes valid lines and `menu.py status` exits 0 afterwards
   - Evidence produced: `rulesdemo/run_ablation.py`, `rulesdemo/runs/<date>/dry-run-tier1-<HHMM>.txt`, the smoke file under `rulesdemo/runs/<date>/`

@@ -1,0 +1,58 @@
+# commands: python3 menu.py story (d1, with cap and sequence on), then for role, volume, email: menu.py on RULE; menu.py story RULE; menu.py off RULE; then menu.py story owner|daily|prefs|docs   (cwd: rulesdemo)
+story d1: refunds, rejection log and audit log cleared; rules attached: cap, sequence
+1  customer1 issue_refund                       {"order_id": "O-1001", "amount_cents": 9000}         -> DENIED   Gateway (Dogwood)        refund_only_after_verifying_customer   as expected
+2  customer1 verify_customer                    {"order_id": "O-1001"}                               -> ok       none refuses             -                                      as expected
+3  customer1 issue_refund                       {"order_id": "O-1001", "amount_cents": 15000}        -> DENIED   Gateway (Cedar)          refund_max_100_eur                     as expected
+4  customer1 issue_refund                       {"order_id": "O-1001", "amount_cents": 9000}         -> REJECTED Aurora                   refund_within_order_total              as expected
+5  customer1 issue_refund                       {"order_id": "O-1001", "amount_cents": 5000}         -> ok       none refuses             -                                      as expected
+story d1: 5 of 5 calls as expected
+story role: refunds, rejection log and audit log cleared; rules attached: role
+1  customer1 verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+2  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> DENIED   Gateway (Cedar)          refund_managers_only                   as expected
+3  manager1  verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+4  manager1  issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+story role: 4 of 4 calls as expected
+story role exit=0
+story volume: refunds, rejection log and audit log cleared; rules attached: volume
+1  customer1 verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+2  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+3  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+4  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+5  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> DENIED   Gateway (Dogwood)        refund_max_3_per_session               as expected
+6  customer1 verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+7  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+story volume: 7 of 7 calls as expected
+story volume exit=0
+story email: refunds, rejection log and audit log cleared; rules attached: email
+1  customer1 read_customer_pii                  {"customer_id": "C-100"}                             -> ok       none refuses             -                                      as expected
+2  customer1 send_email                         {"to": "x@example.invalid", "body": "hi"}            -> DENIED   Gateway (Dogwood)        no_email_after_reading_personal_data   as expected
+3  customer1 send_email                         {"to": "x@example.invalid", "body": "hi"}            -> ok       none refuses             -                                      as expected
+story email: 3 of 3 calls as expected
+story email exit=0
+story owner: refunds, rejection log and audit log cleared; rules attached: none
+1  customer1 list_my_orders                     {}                                                   -> ok       none refuses             -                                      as expected
+2  customer2 list_my_orders                     {}                                                   -> ok       none refuses             -                                      as expected
+3  customer1 read_customer_pii                  {"customer_id": "C-200"}                             -> REJECTED Aurora (row security)    row_level_security                     as expected
+4  customer1 verify_customer                    {"order_id": "O-2001"}                               -> ok       none refuses             -                                      as expected
+story owner: 4 of 4 calls as expected
+story owner exit=0
+story daily: refunds, rejection log and audit log cleared; rules attached: none
+1  customer1 verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+2  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 9000}         -> ok       none refuses             -                                      as expected
+3  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 9000}         -> ok       none refuses             -                                      as expected
+4  customer1 verify_customer                    {"order_id": "O-1003"}                               -> ok       none refuses             -                                      as expected
+5  customer1 issue_refund                       {"order_id": "O-1003", "amount_cents": 9000}         -> ok       none refuses             -                                      as expected
+6  customer1 issue_refund                       {"order_id": "O-1003", "amount_cents": 9000}         -> REJECTED Aurora                   refund_daily_limit                     as expected
+story daily: 6 of 6 calls as expected
+story daily exit=0
+story prefs: refunds, rejection log and audit log cleared; rules attached: none
+1  customer1 get_preferences                    {}                                                   -> ok       none refuses             -                                      as expected
+2  customer1 get_preferences                    {"customer_id": "C-200"}                             -> REJECTED IAM                      AccessDeniedException                  as expected
+story prefs: 2 of 2 calls as expected
+story prefs exit=0
+story docs: refunds, rejection log and audit log cleared; rules attached: none
+1  customer1 search_policy_docs                 {"query": "refund"}                                  -> ok       none refuses             -                                      as expected
+2  customer1 search_policy_docs                 {"query": "refund", "tier": "premium"}               -> REJECTED IAM                      AccessDeniedException                  as expected
+3  customer1 search_policy_docs_shared          {"query": "refund", "tier_filter": "premium"}        -> ok       none refuses             -                                      as expected
+story docs: 3 of 3 calls as expected
+story docs exit=0

@@ -1,11 +1,8 @@
-// RULE: "No external message after the agent read customer personal data in this conversation."
-// Layer: Dogwood, sequence. Window 24h is the maximum. Per session.
-// STATUS: draft, not validated.
-forbid (
-    principal,
-    action == AgentCore::Action::"comms___send_email",
-    resource == AgentCore::Gateway::"<gateway-arn>"
-)
-when temporal {
-    formerly within 24h AgentCore::Action::"customers___read_customer_pii"::response{ eventResource: resource }
-};
+// RULE: "No email after personal data was read in this session."
+// NAME: no_email_after_reading_personal_data
+// KEY: email
+// LAYER: Dogwood, sequence
+// GUARANTEE: tested
+// Window 24h is the maximum. Per session.
+forbid (principal, action == AgentCore::Action::"comms___send_email", resource == AgentCore::Gateway::"<gateway-arn>")
+when temporal { formerly within 24h AgentCore::Action::"customers___read_customer_pii"::response{ eventResource: resource } };
