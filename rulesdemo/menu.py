@@ -19,9 +19,12 @@ import time
 
 import boto3
 
-REGION = "us-east-1"
-ENGINE = "rulesdemo_default_rulesengine-mdyq12k9in"
-GATEWAY = "arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:gateway/rulesdemo-default-rulesgw-hiblapo9r8"
+import config
+
+CFG = config.load()
+REGION = CFG["region"]
+ENGINE = CFG["engine_id"]
+GATEWAY = CFG["gateway_arn"]
 R = 'resource == AgentCore::Gateway::"%s"' % GATEWAY
 
 RULES = {
@@ -90,7 +93,7 @@ def show_log(minutes):
         f = {x["field"]: x["value"] for x in row}
         a = json.loads(f["@message"]).get("attributes", {})
         print("%s  %-5s %s" % (f["@timestamp"][11:19], a.get("aws.agentcore.policy.authorization_decision"),
-                               a.get("aws.agentcore.policy.authorization_reason", "")[:110]))
+                               config.scrub(a.get("aws.agentcore.policy.authorization_reason", "")[:110])))
     if not r["results"]:
         print("no decisions in the last %d minutes" % minutes)
 
@@ -111,7 +114,7 @@ def main():
             for line in pool.map(on if cmd == "on" else off, keys):
                 print(line)
     elif cmd == "warm":
-        cfg = boto3.client("lambda", region_name=REGION).get_function_configuration(FunctionName="rulesdemo-data-loader")["Environment"]["Variables"]
+        cfg = boto3.client("lambda", region_name=REGION).get_function_configuration(FunctionName=CFG["loader_function"])["Environment"]["Variables"]
         rds = boto3.client("rds-data", region_name=REGION)
         t0 = time.time()
         for _ in range(30):

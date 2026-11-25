@@ -1,0 +1,17 @@
+# command: python3 menu.py log 60   (cwd: rulesdemo)
+# exit code: 0
+19:19:48  ALLOW 
+19:19:48  DENY  Policy evaluation denied due to menu_refund_session_volume-7r7g_suuey
+19:19:47  DENY  Policy evaluation denied due to menu_refund_session_volume-7r7g_suuey
+19:19:45  ALLOW 
+19:19:43  ALLOW 
+19:19:41  ALLOW 
+19:19:40  ALLOW 
+19:19:03  ALLOW 
+19:19:02  ALLOW 
+19:19:02  DENY  Policy evaluation denied due to menu_refund_manager_only-06ecm51qk6
+19:19:01  ALLOW 
+19:18:22  ALLOW 
+19:18:21  ALLOW 
+19:18:03  ALLOW 
+18:53:04  DENY  Policy evaluation denied due to refund_max_3_per_session-tv_kbrau1w

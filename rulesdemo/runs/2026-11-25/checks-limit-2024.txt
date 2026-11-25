@@ -1,0 +1,24 @@
+# command: python3 limit_checks.py $RULESDEMO_CREDS   (cwd: rulesdemo)
+# exit code: 0
+reset: refunds and rejection log cleared
+
+== L4. the daily limit is business data (tier_limits)
+PASS  tier_limits holds the standard and premium limits              
+PASS  lowering the row to 1000 changes the answer, with no code change 
+PASS  restoring the row restores the behaviour                       
+reset: refunds and rejection log cleared
+
+== L2. Dogwood counts completed refunds, not refusals
+  attach sequence sequence ACTIVE after 20 s
+  attach volume volume   ACTIVE after 50 s
+PASS  a verification of an order that is not the customer's answers verified=false 
+PASS  that verification does NOT unlock a refund on O-2001 (output.verified must be true) 
+PASS  refusal 1 by the database (25000 on O-1003) is a response for the gateway 
+PASS  refusal 2 by the database (25000 on O-1003) is a response for the gateway 
+PASS  refusal 3 by the database (25000 on O-1003) is a response for the gateway 
+PASS  3 completed refunds pass and the 4th is denied (the 3 refusals were not counted) 
+  detach sequence sequence removed after 7 s
+  detach volume volume   removed after 7 s
+reset: refunds and rejection log cleared
+
+9 of 9 checks passed

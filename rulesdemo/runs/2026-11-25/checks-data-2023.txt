@@ -1,0 +1,44 @@
+# command: python3 data_checks.py $RULESDEMO_CREDS   (cwd: rulesdemo)
+# exit code: 0
+reset: refunds and rejection log cleared
+
+== A. row security: the same tool, two customers
+PASS  customer1 sees its 4 orders                                    
+PASS  customer2 sees its 1 order                                     
+PASS  manager1 (mapped to C-100) sees the same as customer1          
+PASS  customer1 verifies its own order                               
+PASS  customer1 cannot verify an order of customer2                  
+PASS  customer1 reads its own personal data                          
+PASS  customer1 cannot read the data of customer2                    
+
+== B. the talking layer: database rejection -> instruction with the valid values
+PASS  amount above the order total: instruction with the maximum     
+      the agent reads: REJECTED (refund_within_order_total). Not saved. Wrong amount_cents for this order: it is more than what is left on the order. Valid amount_cents: at most 5000.
+PASS  order of another customer: instruction lists the valid orders  
+      the agent reads: REJECTED (refund_order_belongs_to_customer). Not saved. Unknown order_id for this customer. Valid order_id: O-1001, O-1002, O-1003, O-1004.
+PASS  rejection 1 of the same rule on the same order                 
+PASS  rejection 2                                                    
+PASS  rejection 3: STOPPED, a person must review                     
+      the agent reads: STOPPED (refund_within_order_total). Rejected 3 times for order O-1002. Do not retry. A person must review this request.
+PASS  a valid refund on the stopped order is also blocked            
+
+== C. a rule across sessions and orders: daily limit per customer (30000 cents)
+PASS  12000 on O-1003 passes                                         
+PASS  12000 on O-1004 passes (another order, another session)        
+PASS  a third 12000 is refused by the daily limit                    
+      the agent reads: REJECTED (refund_daily_limit). Not saved. Wrong amount_cents: the daily refund limit for this customer would be exceeded. Valid amount_cents: at most 6000.
+PASS  customer2 has its own limit: 5000 on O-2001 passes             
+
+== D. DynamoDB: IAM decides by key (session tag), not the code
+PASS  customer1 reads its preferences                                
+PASS  customer1 asks for the key of customer2: IAM denies            
+PASS  customer2 reads its preferences                                
+
+== E. S3 Vectors: IAM decides by index; the filter chosen by the caller is only best effort
+PASS  customer1 (standard) reads the standard documents              
+PASS  customer1 asks for the premium index: IAM denies               
+PASS  customer2 (premium) reads the premium documents                
+PASS  customer2 asks for the standard index: IAM denies              
+PASS  CONTRAST: a shared index with a caller-chosen filter leaks premium to standard 
+
+25 of 25 checks passed

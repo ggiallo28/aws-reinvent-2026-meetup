@@ -34,3 +34,8 @@ rulesdemo/infra-inventory.json
 rulesdemo/agentcore/.cli/
 rulesdemo/agentcore/aws-targets.json
 rulesdemo/agentcore/cdk/cdk.context.json
+
+# Account-specific config (ids and ARNs of the deployed resources); committed twins: *.example.*
+rulesdemo/agentcore/agentcore.json
+rulesdemo/app/PromptRules/harness.yaml
+rulesdemo/policies/

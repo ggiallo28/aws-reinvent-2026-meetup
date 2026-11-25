@@ -1,0 +1,7 @@
+# command: python3 menu.py list   (cwd: rulesdemo)
+# exit code: 0
+cap      off refund_max_100_eur                       Cedar, tool input
+role     off refund_managers_only                     Cedar, identity claim
+sequence off refund_only_after_verifying_customer     Dogwood, sequence
+volume   off refund_max_3_per_session                 Dogwood, count of completed refunds (output.status = refunded)
+email    off no_email_after_reading_personal_data     Dogwood, sequence

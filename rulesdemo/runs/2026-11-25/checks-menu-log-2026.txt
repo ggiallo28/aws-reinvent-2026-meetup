@@ -1,0 +1,17 @@
+# command: python3 menu.py log 60   (cwd: rulesdemo)
+# exit code: 0
+19:26:09  DENY  Policy evaluation denied due to refund_max_3_per_session-jj5n5i4yg4
+19:26:07  ALLOW 
+19:26:06  ALLOW 
+19:26:05  ALLOW 
+19:26:03  ALLOW 
+19:26:01  ALLOW 
+19:26:00  ALLOW 
+19:25:58  ALLOW 
+19:25:57  ALLOW 
+19:25:57  DENY  Policy evaluation denied due to refund_only_after_verifying_customer-nxgl6ammki
+19:25:52  ALLOW 
+19:24:38  ALLOW 
+19:24:36  ALLOW 
+19:24:31  ALLOW 
+19:24:30  ALLOW 

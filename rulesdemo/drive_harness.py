@@ -13,8 +13,10 @@ import uuid
 
 import boto3
 
+import config
+
 creds_path, user, harness_arn, gateway_url, *prompts = sys.argv[1:]
-region = "us-east-1"
+region = config.load()["region"]
 creds = json.load(open(creds_path))
 idp = boto3.client("cognito-idp", region_name=region)
 token = idp.initiate_auth(
@@ -44,6 +46,6 @@ for prompt in prompts:
                 text.append(d["text"])
         for k in ("validationException", "internalServerException", "runtimeClientError"):
             if k in ev:
-                print("EVENT", k, json.dumps(ev[k])[:300])
-    print("TOOL CALLS:", calls)
-    print("AGENT:", "".join(text).strip()[:800])
+                print("EVENT", k, config.scrub(json.dumps(ev[k])[:300]))
+    print("TOOL CALLS:", config.scrub(calls))
+    print("AGENT:", config.scrub("".join(text).strip()[:800]))

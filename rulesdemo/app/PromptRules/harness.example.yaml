@@ -25,7 +25,7 @@ tools:
     name: shop
     config:
       agentCoreGateway:
-        gatewayArn: arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:gateway/rulesdemo-default-plaingw-ystbflvhiv
+        gatewayArn: arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:gateway/<GATEWAY_ID>
         outboundAuth:
           awsIam: {}
 
