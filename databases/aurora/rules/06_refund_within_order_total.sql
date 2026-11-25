@@ -7,6 +7,8 @@ DECLARE
     used_cents    integer;
     remaining     integer;
 BEGIN
+    -- One insert per order at a time, until commit: key (6, order) cannot meet the daily rule's key (7, customer).
+    PERFORM pg_advisory_xact_lock(6, hashtext(NEW.order_id));
     SELECT total_cents INTO total_cents_v FROM orders WHERE order_id = NEW.order_id;
     IF total_cents_v IS NULL THEN
         RETURN NEW;  -- the foreign key reports the unknown order

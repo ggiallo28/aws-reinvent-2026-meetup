@@ -1,0 +1,4 @@
+# command: python3 -m pytest tests -q   (cwd: )
+# exit code: 0
+.......................................................                  [100%]
+55 passed in 28.88s

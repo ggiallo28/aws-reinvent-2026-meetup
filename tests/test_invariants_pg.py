@@ -117,3 +117,84 @@ def test_email_after_personal_data_in_the_same_session():
 
 def test_every_class_has_a_query_and_a_layer():
     assert set(invariants.queries()) == set(invariants.CLASSES) == set(invariants.CLASS_LAYER)
+
+
+# The two rules that need a sum (R6, R7) under concurrency, the 24-hour window, row security and the exact boundary.
+def race(inserts):
+    """Start one session per (order, customer, amount), all at once. Each inserts, waits, then commits, so without a lock
+    neither sees the other's row. Returns the error output of each session, empty for a session that committed."""
+    procs = []
+    for order, customer, amount in inserts:
+        sql = ("SET ROLE agent_writer; SELECT set_config('app.customer_id', '%s', false); BEGIN; "
+               "INSERT INTO public.refunds (order_id, customer_id, amount_cents) VALUES ('%s','%s',%d); "
+               "SELECT pg_sleep(1.5); COMMIT;" % (customer, order, customer, amount))
+        procs.append(subprocess.Popen(["psql", "-h", "127.0.0.1", "-p", PORT, "-U", "postgres", "-d", "demo", "-X", "-q",
+                                       "-v", "ON_ERROR_STOP=1", "-c", sql],
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
+    return sorted(p.communicate()[1].strip() if p.wait() else "" for p in procs)
+
+
+@pytest.mark.parametrize("daily_trigger", ["enabled", "disabled"])
+def test_two_sessions_racing_on_one_order_save_one_refund(daily_trigger):
+    # O-1001 totals 5000; two sessions refund 4000 each. Before the lock both committed (8000 saved).
+    # With the daily trigger disabled, only the order lock of R6 serialises the two sessions (the customer lock of R7 is out).
+    clear()
+    if daily_trigger == "disabled":
+        run("ALTER TABLE public.refunds DISABLE TRIGGER refund_daily_limit;")
+    try:
+        saved, refused = race([("O-1001", "C-100", 4000)] * 2)
+    finally:
+        run("ALTER TABLE public.refunds ENABLE TRIGGER refund_daily_limit;")
+    assert saved == "" and "refund_within_order_total" in refused
+    assert run("SELECT count(*) || '|' || sum(amount_cents) FROM public.refunds WHERE order_id = 'O-1001';") == "1|4000"
+
+
+def test_two_sessions_racing_on_one_customer_stay_within_the_daily_limit():
+    # C-100 is standard (30000 a day); two sessions refund 20000 each on two different orders, so the order lock does not help.
+    clear()
+    saved, refused = race([("O-1002", "C-100", 20000), ("O-1003", "C-100", 20000)])
+    assert saved == "" and "refund_daily_limit" in refused
+    assert run("SELECT count(*) || '|' || sum(amount_cents) FROM public.refunds WHERE customer_id = 'C-100';") == "1|20000"
+
+
+def test_the_daily_window_is_24_hours():
+    # created_at is not granted to the agent, so the old rows are written by the owner (triggers still run, row security does not)
+    clear()
+    run("INSERT INTO public.refunds (order_id, customer_id, amount_cents, created_at) VALUES ('O-1002','C-100',20000, now() - interval '25 hours');")
+    refund("public", "O-1003", 20000)                       # the 25-hour-old refund does not count
+    run("DELETE FROM public.refunds WHERE order_id = 'O-1003';")
+    run("INSERT INTO public.refunds (order_id, customer_id, amount_cents, created_at) VALUES ('O-1003','C-100',20000, now() - interval '23 hours');")
+    err = refund("public", "O-1004", 20000, ok=False)       # the 23-hour-old one does
+    assert "refund_daily_limit" in err and "exceeds remaining 10000" in err
+
+
+def test_an_insert_for_another_customer_is_refused_by_row_security():
+    # session of C-100, row of C-200 on C-200's own order: the foreign key and both triggers would accept it
+    clear()
+    err = run("INSERT INTO public.refunds (order_id, customer_id, amount_cents) VALUES ('O-2001','C-200',1000);",
+              role="agent_writer", customer="C-100", ok=False)
+    assert "row-level security" in err
+    assert run("SELECT count(*) FROM public.refunds;") == "0"
+
+
+def test_a_refund_equal_to_what_is_left_on_the_order_passes():
+    clear()
+    refund("public", "O-1001", 3000)
+    refund("public", "O-1001", 2000)                        # exactly the 2000 left on 5000
+    assert "refund_within_order_total" in refund("public", "O-1001", 1, ok=False)
+
+
+def test_a_valid_customer_insert_is_accepted():
+    clear()
+    refund("public", "O-1002", 1500)
+    assert run("SELECT status FROM refunds WHERE order_id = 'O-1002';", role="agent_writer", customer="C-100", schema="public") == "draft"
+
+
+def test_when_both_sum_rules_would_reject_the_daily_limit_answers_first():
+    # OQ-6. PostgreSQL fires BEFORE ROW triggers of one event in name order and stops at the first exception:
+    # refund_daily_limit (R7) sorts before refund_within_order_total (R6), so R7 answers. Observed on postgres:16.
+    clear()
+    refund("public", "O-1002", 20000)
+    refund("public", "O-1003", 9000)                        # 29000 of 30000 used today
+    err = refund("public", "O-1001", 9000, ok=False)        # over the daily limit and over the 5000 total
+    assert "refund_daily_limit" in err and "refund_within_order_total" not in err

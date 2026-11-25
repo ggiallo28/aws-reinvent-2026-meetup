@@ -1,0 +1,23 @@
+# command: node node_modules/aws-cdk/bin/cdk diff AgentCore-rulesdemo-default   (cwd: rulesdemo/agentcore/cdk; npx swallowed the CLI output on this machine). Deprecation warnings removed.
+start: Building AgentCore-rulesdemo-default Template
+success: Built AgentCore-rulesdemo-default Template
+start: Publishing AgentCore-rulesdemo-default Template (<ACCOUNT_ID>-us-east-1-1e65aea6)
+success: Published AgentCore-rulesdemo-default Template (<ACCOUNT_ID>-us-east-1-1e65aea6)
+Hold on while we create a read-only change set to get a diff with accurate replacement information (use --method=template to use a less accurate but faster template-only diff)
+
+Stack AgentCore-rulesdemo-default
+Resources
+[~] AWS::Lambda::Function Data/Loader DataLoader8CCA6AA1
+ └─ [~] Code
+     └─ [~] .S3Key:
+         ├─ [-] ae9e4bce068c170586c95281fc99507cfe4ab44f72e4dde612945bc974e84ea0.zip
+         └─ [+] b212306b8f98a4541647fb41e74676b77211ee9c859c502d1537e4f9a70e4909.zip
+[~] AWS::CloudFormation::CustomResource Data/LoadData DataLoadData40DFDE90 may be replaced
+ └─ [~] SqlHash (may cause replacement)
+     ├─ [-] 4b7d56cb46002f9e78ae4de2167d59713e7ff801fee0088bd62d06f26ec79373
+     └─ [+] bf760a03cd446e981c851e45dc1d8a61b1d23289bc4a2bdbbe74838a6d6480b9
+
+
+
+✨  Number of stacks with differences: 1
+

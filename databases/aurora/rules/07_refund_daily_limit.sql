@@ -7,6 +7,8 @@ DECLARE
     daily_limit integer;
     remaining   integer;
 BEGIN
+    -- One insert per customer at a time, until commit: key (7, customer) cannot meet the total rule's key (6, order).
+    PERFORM pg_advisory_xact_lock(7, hashtext(NEW.customer_id));
     SELECT t.daily_refund_cents INTO daily_limit
       FROM customers c JOIN tier_limits t ON t.tier = c.tier
      WHERE c.customer_id = NEW.customer_id;
