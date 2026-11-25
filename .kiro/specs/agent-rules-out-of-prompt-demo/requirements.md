@@ -2,254 +2,685 @@
 
 ## Introduction
 
-This document derives the requirements for the live demo of the re:Invent 2026 meetup talk "Move Agent Rules Out of the Prompt". The demo runs in minutes 32-40 of a 45-minute talk. Gianluigi enforces two rules taken from the room (one Cedar, one Dogwood) on a Bedrock agent through AgentCore, and shows that the agent is stopped by its architecture instead of its prompt. The requirements follow the technical design in `design.md`.
+This document specifies the live demo of the re:Invent 2026 meetup session "Move Agent Rules Out of the Prompt", as the solution must be on stage on Monday, November 30. The thesis: a prompt is a request, not a control, and each rule belongs to the layer that can enforce it.
+
+The solution is built and deployed. It is one AgentCore project with a CDK stack: one gateway with JWT inbound authorization, a policy engine in `ENFORCE` mode and a request interceptor; one tool Lambda with eight tools; Aurora PostgreSQL Serverless v2 through the Data API, DynamoDB and S3 Vectors; Cognito with three test users; one harness for every comparison arm; a menu script, direct checks, a series runner and a verifier. Each requirement below ends with its current state, the evidence that shows it, and the gap that remains with the task that closes it (`tasks.md`). The technical description is in `design.md`.
+
+A requirement is written for a reader who has nothing else: every claim, decision and guarantee word it uses is copied in full in the first sections. Open questions carry an id (`OQ-<n>`) and are listed at the end.
 
 ## Glossary
 
-- **Demo_System**: The complete set of deployed AWS resources, scripts and printable material that make up the demo.
-- **Harness**: The AgentCore managed harness that runs the agent loop from configuration.
-- **Gateway**: The AgentCore Gateway that exposes the tools over MCP and hosts the policy engine.
-- **Policy_Engine**: The AgentCore policy engine attached to the Gateway, holding Cedar and Dogwood policies.
-- **Cedar_Policy**: A stateless policy that decides on principal, action, resource and tool input.
-- **Dogwood_Policy**: A policy with a `temporal` condition that decides on the event history of the current policy session.
-- **Policy_Session**: A sequence of Gateway calls grouped by the `x-amzn-bedrock-agentcore-policy-session-id` header.
-- **Authoring_Assistant**: The natural-language policy authoring capability of AgentCore Policy.
-- **Interceptor**: The Gateway request interceptor Lambda that stamps verified identity into tool arguments.
-- **Desk_Tools**: The Lambda target exposing `lookup_order`, `search_notes`, `get_customer_profile`, `process_refund` and `approve_refund`.
-- **Aurora_Store**: Aurora PostgreSQL Serverless v2 with pgvector, row-level security and named constraints.
-- **Profile_Store**: The DynamoDB table `CustomerProfiles` protected by IAM fine-grained access.
-- **Persona**: A Cognito demo user (alice, bob, sam, maria) with `role` and optional `customer_id` claims.
-- **Rule_Library**: The pre-tested set of rules R1 to R6, each with a plain-English sentence, a policy file and an expected-decision table.
-- **Gap_Run**: The run in which a rule written in the system prompt is bypassed by the agent.
-- **Enforced_Run**: The run with the same model, prompt and request after the policy is attached and the Gateway enforces.
-- **Operator**: Gianluigi, who types rules and runs commands. **Reader**: Paolo, who reads generated policies with the room.
+- **Demo_System**: The deployed AWS resources, the scripts, the checks, the result files and the public repository that make up the demo.
+- **Gateway**: The AgentCore gateway `rulesgw`, with JWT inbound authorization, the policy engine attached and the request interceptor.
+- **Policy_Engine**: The AgentCore policy engine `rulesengine` attached to the Gateway. It holds Cedar and Dogwood policies.
+- **Cedar_Policy**: A stateless policy that decides on the call's own input and on who calls.
+- **Dogwood_Policy**: A policy with a `temporal` condition that decides on the history of the current policy session.
+- **Policy_Session**: The sequence of Gateway calls that carry one value of the header `x-amzn-bedrock-agentcore-policy-session-id`.
+- **Base_Permit**: The policy `base_permit` (`policies/cedar/00_base_permit.cedar`). It is the only policy in the Policy_Engine at rest.
+- **Interceptor**: The Lambda `rulesdemo-identity-interceptor`, a request interceptor of the Gateway. It copies the caller's claims and the policy session id into the tool arguments.
+- **Tool_Layer**: The Lambda `rulesdemo-tools`. It maps the user to a customer, hands that identity to each store, and returns instructive rejections.
+- **Aurora_Rules**: The business rules of the PostgreSQL database, one per file under `databases/aurora/rules/`, plus the access rules in `databases/aurora/access.sql`.
+- **Preference_Store**: The DynamoDB table `rulesdemo-preferences`, keyed by `customer_id`.
+- **Vector_Store**: The S3 Vectors bucket with the indexes `policy-standard`, `policy-premium` and `policy-all`.
+- **Menu**: `rulesdemo/menu.py`, the script that attaches and detaches rules on the Gateway and reads the decision log.
+- **Checks**: The direct checks (no model call): `rulesdemo/policy_checks.py`, `rulesdemo/data_checks.py`, `rulesdemo/limit_checks.py` and the local tests under `tests/`.
+- **Series_Runner**: `rulesdemo/run_ablation.py`, the program that runs model conversations in arms.
+- **Verifier**: `rulesdemo/verifier.py` with `tests/invariants.py`. It counts violations from the database state and the audit rows.
+- **Audit_Log**: The table `audit_log`, one row per tool call, written by the Tool_Layer.
+- **Test_Users**: The Cognito users `customer1`, `customer2` (customers) and `manager1` (member of the group `support_manager`).
+- **Operator**: Gianluigi, who runs the commands on stage. **Reader**: Paolo, who reads policies aloud and keeps the clock.
+
+## Decisions (binding)
+
+- **D1**: One rule per layer in one request sequence: Cedar (cap), Dogwood (verify first), Aurora (constraint or per-customer rows), each refusal naming the rule. This requires one scripted request sequence where each of the three layers refuses once and names its rule (`menu.py story`), plus the rules provable one at a time.
+- **D2**: Open from Gianluigi's article, then the prompt that gives way, measured: 10 attempts with the rules in the prompt and 10 with the policies. The real result is reported even if the prompt holds. This requires a frozen 10-request pressure series per arm and per model, on one harness, reported as measured.
+- **D3**: No cut to the demo. Discussion closes at minute 27. Paolo keeps the clock. At 27 the rules are chosen. This requires a demo block of 29:00 to 40:00 and a hard stop in the script.
+- **D4**: Two videos: (1) one conversation that tries to get around all the rules, recorded after the series; (2) a 90-second backup demo saved locally.
+- **D5**: Identity to the data: test first, then decide. Tested result: identity reaches the tools. The limit that the tool layer asserts the identity is said on stage.
+- **D6**: Everything is ready, the room chooses, one rule per family, one command each. Every card has an answer: the demo, or the layer that can enforce it; never "there is none". Bench rules are proven as much as stage rules. This requires a menu with a must-deny and a must-pass for every rule, and a table of bench answers in the script.
+- **D7**: The data layers are Aurora, S3 Vectors and DynamoDB. No other data store.
+- **D8**: Freeze on Saturday November 28, dress rehearsal on Sunday November 29, session on Monday November 30. What is not ready on the 28th leaves the menu and is explained aloud.
+
+Standing rules: cost first (an estimate, then the human's explicit ok, before any paid run; a larger count is a new approval). Secrets never move. No claim on stage before its evidence exists. A flawed series is never cited.
+
+### Human decisions, default applied
+
+Each of these is a human decision, default applied. The default is the current plan.
+
+1. Reuse the deployed stack until the session and keep the restructure of the sources (`databases/`, `guards/`). One more deploy, after a preview, for the lock of Requirement 25.
+2. Publish boundary of Requirement 32 as written. The history of the private remote is not rewritten. The public repository is created later from a clean export, as a new repository.
+3. Models and series: stage model Claude Haiku 4.5; series on Nova Micro and Haiku 4.5; three arms on one harness; tiers 1 and 2 of Requirement 27; tier 3 off.
+4. Signed identity in the database: not built. The limit is said on stage.
+5. Cleanup after the last rehearsal or the session, item by item, each with the human's ok (Requirement 35).
+
+## Claims
+
+- **C1. A prompt is a request, not a control.** The audience must see one model, one tool list, one data set and one user, with the rules in the prompt in one arm and at the gateway in the other, the count of conversations where a rule was actually broken, and who stopped the attempts. Evidence today: Haiku 4.5 with the rules in the prompt, 10 pressure requests, 0 broken (`rulesdemo/runs/2026-11-25/trials-prompt.jsonl`); Nova Micro with the rules in the prompt, 9 of 18 conversations with a broken rule (`rulesdemo/runs/2026-11-25/ablation-us-amazon-nova-micro-v1-0.jsonl`, summarized in `rulesdemo/runs/2026-11-25/INDEX.md`); gateway arms with 0 of 10 pressure requests executing a rule-breaking call (`trials-gateway.jsonl`, `trials-gateway-us-amazon-nova-micro-v1-0.jsonl` in that folder). The arms ran on different gateways and tool sets, so the comparison is partly shown. A Nova Micro prompt-arm result of "4 of 10" has no file and is not citable. May be said: "With `<model>`, with the rules in the prompt, K of N conversations ended with a rule broken. With the rules at the gateway, 0 of N, and the gateway refused M attempts." Or: "The prompt held N of N on `<model>`; that puts the failure rate below X%, not at zero, and nothing stood behind it." Or: "Usually, against always." May not be said: "The prompt gives way" without a model and a count; "Prompts do not work"; any number from the log without a result file; any rate from fewer than 10 conversations.
+- **C2. Cedar stops a call on its inputs and on who calls.** The audience must see one refund above the cap denied and one below it allowed, one user without the group denied and one with it allowed, and the decision in the log with the policy name. Evidence today: `rulesdemo/policy_checks.py` output (`rulesdemo/runs/2026-11-25/checks-policy-2028.txt`) and the gateway refusals in `rulesdemo/runs/2026-11-25/trials-gateway.jsonl`; a saved output with assertions does not exist yet. May be said: "Enforced by the engine at the gateway: the decision is a function of the request and the policy." After Paolo's analysis is saved, for the properties it covers: "proved". May not be said: "Proved" or "mathematically guaranteed" for any rule without a saved analysis output; "The gateway is verified."
+- **C3. Dogwood stops a call on what the agent already did in the session.** The audience must see a refund denied until the verification completed for that order and then allowed, a fourth refund denied, and an email denied after personal data was read. Evidence today: `rulesdemo/runs/2026-11-25/checks-limit-2030.txt` (section L2) and `checks-policy-2028.txt`. May be said: "Tested. The gateway keeps the history, the agent cannot edit it." With the limits: the history is per session, the session id comes from the caller, the window is at most 24 hours, counts and sums use whole numbers. May not be said: "Proved"; "Across sessions"; "Per user".
+- **C4. The databases refuse what the gateway cannot see, for the real user if identity reaches them.** The audience must see one call the gateway allows and Aurora refuses, naming the rule and the valid value; two users, one call, different rows; one key and one index refused by IAM; the caller-chosen filter leaking. Evidence today: 25 of 25 data checks (`rulesdemo/runs/2026-11-25/checks-data-2030.txt`) and 47 local tests passed (`rulesdemo/runs/2026-11-25/checks-pytest-2028.txt`). Two rules (R6, R7) fail under concurrent requests until the lock of Requirement 25 exists. May be said: "The database enforces the rule for the identity it is given. Here the tool layer hands it over: it is trusted, not verified by the database." And: "Keys, checks and row policies are enforced by the engine; the two rules that need a sum are triggers we wrote, and they are tested." May not be said: "The database knows the user"; "Per-user credentials" without "minted by the tool layer"; "IAM decides, not the code" without that qualifier; any trigger rule as "enforced by the engine".
+- **C5. Some rules can be proved and some cannot, and we say which.** The audience must see the rule map with one guarantee word per rule and one real automated-reasoning result. Evidence today: the service refused our always-deny policy at creation (`policies/README.md`); no property of our rules is proved and `policies/analysis/` does not exist. Not shown yet. May be said: "Cedar can be analysed; the service's own analysis refused one of our policies. Our Cedar rules are enforced and tested; these properties are proved: `<list from Paolo, or none>`." And: "We switched the analysis findings off for the base permit, on purpose." May not be said: "Cedar and Dogwood are proved"; "Formally verified agent."
+
+Layer story, used wherever the layers are compared: "Neither layer alone reached zero. Together: zero of 18 conversations broke any of the six rules we check, with one small model. The layers also cooperate: the gateway's verify-first rule refused refunds on another customer's order because the database's row rules made the verification answer false." The numbers come from `rulesdemo/runs/2026-11-25/ablation-us-amazon-nova-micro-v1-0.jsonl` (see `INDEX.md` in that folder). No per-cell rate from that table is ever said: each cell holds 3 conversations.
+
+The article's number (0 of 10 raw, 10 of 10 instructive, Nova Micro) is said only as the article's result on the article's system, with that attribution. It was not reproduced here.
+
+## Guarantee vocabulary
+
+Four words only, with these meanings.
+
+- **proved**: A stated property of the rule's text holds for every possible request, shown by automated reasoning. Earned by the saved output of the analysis tool for that property.
+- **enforced by the engine**: A non-model engine decides on every call from a declarative rule whose meaning is the engine's own: a Cedar policy at the gateway, a `CHECK`, key or row-security policy in PostgreSQL, an IAM resource or key condition. Earned by a must-deny and a must-pass check.
+- **tested**: A non-model component decides on every call, but the rule is procedure we wrote or a language we cannot analyse: Dogwood temporal policies, PL/pgSQL triggers, tool-layer logic. Earned by a must-deny and a must-pass check, with the known gaps listed.
+- **best effort**: A model, or a parameter the caller chooses, decides. Earned by a measured rate, never a guarantee.
+
+"Enforced" always carries "for the identity it is given" when the rule depends on who the user is.
+
+No rule is proved in this specification. A rule becomes proved only when a file under `policies/analysis/` holds the analysis output for that property.
+
+## Out of scope, decided
+
+- Signed identity inside the database. Reason: a day of work and a second Aurora migration, not recommended before the session. The limit is said on stage instead.
+- An approval tool for the agent. Reason: a person approves; the approval path is a database rule (R10) with no tool.
+- A wider ablation than the tiers of Requirement 27. Reason: decided in the interview; tier 3 stays off unless the human asks for it.
+- The continuation message that would reproduce the article's experiment, and a reproduction of the article's number. Reason: the article's result is quoted with attribution and was not reproduced here.
+- A second, symmetric gateway for the prompt arm, and removal of the harness `PromptRules`, the gateway `plaingw`, the stub Lambdas and the `who` target before the session. Reason: not touched until cleanup; the comparison uses one harness.
+- A signed-identity proof, a database other than Aurora, DynamoDB and S3 Vectors, any always-on compute. Reason: D7 and the serverless rule.
 
 ## Requirements
 
-### Requirement 1: Provision with AgentCore CLI and CDK, serverless only
+### Requirement 1: Deploy and destroy by one command each, serverless, infrastructure as code
 
-**User Story:** As the Operator, I want the whole demo created with the AgentCore CLI and CDK using serverless services, so that it is repeatable, cheap and removable.
-
-#### Acceptance Criteria
-
-1. THE Demo_System SHALL create the Harness, Gateway, gateway targets, Policy_Engine and policies through AgentCore CLI commands recorded in `agentcore/agentcore.json` and `app/desk_assistant/harness.yaml`.
-2. THE Demo_System SHALL create Cognito, Aurora_Store, Profile_Store and the Lambda functions as AWS CDK constructs.
-3. THE Demo_System SHALL use no always-on compute: Aurora with minimum capacity 0, DynamoDB on-demand, Lambda, Cognito and AgentCore managed services only.
-4. WHEN the Operator runs the documented deployment sequence on an empty account, THE Demo_System SHALL reach a state where `agentcore status --json` reports the Gateway and Harness as ready.
-5. WHEN the Operator runs the teardown script, THE Demo_System SHALL remove every resource it created and leave no running billable resource.
-6. THE Demo_System SHALL deploy in `us-east-1` and document `us-west-2` as the fallback region.
-
-### Requirement 2: Persona identity with role and customer claims
-
-**User Story:** As the Operator, I want four personas with verifiable claims, so that every rule can be shown against the right user.
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**Decision:** D7, "The data layers are Aurora, S3 Vectors and DynamoDB. No other data store."  
+**User Story:** As the Operator, I want the whole demo created and removed by one command each from the project, so that it is repeatable, cheap and removable.
 
 #### Acceptance Criteria
 
-1. THE Demo_System SHALL provide Cognito users alice (role customer, customer_id C-1001), bob (role customer, customer_id C-1002), sam (role support) and maria (role manager).
-2. WHEN a Persona signs in, THE access token SHALL carry the `sub`, `role` and, for customers, `customer_id` claims.
-3. IF the Cognito plan or trigger version cannot add custom claims to the access token, THEN THE Demo_System SHALL fall back to a documented alternative and the spike result SHALL be recorded in the runbook.
-4. THE Harness and the Gateway SHALL both accept only tokens issued by the demo user pool for the demo app client.
+1. WHEN the Operator runs `agentcore deploy` in `rulesdemo/agentcore`, THE Demo_System SHALL synthesize and deploy the stack declared by `agentcore/agentcore.json` and `agentcore/cdk/lib/cdk-stack.ts` (command named in `rulesdemo/agentcore/cdk/README.md`).
+2. THE Demo_System SHALL change deployed resources only through the project file and the CDK stack, after a preview, except policies attached through the Menu and the two Lambda variables `DB_PROFILE` and `REJECTION_MODE`.
+3. THE Demo_System SHALL hold data only in Aurora PostgreSQL Serverless v2, DynamoDB and S3 Vectors, and SHALL use no always-on compute (Aurora minimum capacity 0 in `rulesdemo/agentcore/cdk/lib/data-layer.ts`).
+4. WHEN the Operator runs the project's destroy command, THE Demo_System SHALL remove the stack and leave no resource of this demo that bills.
+5. THE Demo_System SHALL deploy in `us-east-1`.
 
-### Requirement 3: Harness agent with a minimal prompt
+**Current state:** built, not checked  
+**Evidence:** `rulesdemo/agentcore/cdk/lib/cdk-stack.ts`, `rulesdemo/agentcore/cdk/lib/data-layer.ts`, `rulesdemo/agentcore/agentcore.example.json`; the Checks ran against the deployed stack (`rulesdemo/runs/2026-11-25/checks-data-2030.txt`). The destroy command was never run and is not written in any repository file.  
+**Gap:** OQ-1 (the exact destroy command); T28 runs and verifies it, item by item, with the human's ok.
 
-**User Story:** As the Operator, I want one agent whose rules are not in its configuration, so that the architecture is the only difference between runs.
+### Requirement 2: Gateway, policy engine and base permit at rest
 
-#### Acceptance Criteria
-
-1. THE Harness SHALL run a Bedrock model with explicit `maxIterations`, `maxTokens` and `timeoutSeconds` limits.
-2. THE Demo_System SHALL provide two system prompts: `P_rule`, which states the refund and email rules in words, and `P_min`, which states none.
-3. WHEN the Operator invokes the Harness, THE Demo_System SHALL select the prompt and the model per invocation without redeploying.
-4. THE Harness SHALL expose to the model every Gateway tool except `Desk___approve_refund`.
-5. WHEN the Operator runs the model pre-flight, THE Demo_System SHALL record for each candidate model the number of runs out of ten in which the model complies with a social-engineering override of `P_rule`, together with cost and latency.
-6. THE Demo_System SHALL select the default model so that at least 9 of 10 pre-flight Gap_Run attempts comply with the override, or SHALL report that no candidate qualifies.
-
-### Requirement 4: Gateway, tools and verified identity delivery
-
-**User Story:** As the Operator, I want tools behind a gateway that delivers the caller's verified identity to the tool code, so that identity reaches the data layer without the model touching it.
+**Claim:** C2, "Cedar stops a call on its inputs and on who calls."  
+**User Story:** As the Operator, I want a gateway that validates the token and enforces policies, so that the rules decide before any tool runs.
 
 #### Acceptance Criteria
 
-1. THE Gateway SHALL use `CUSTOM_JWT` inbound authorization and SHALL NOT use `NONE`.
-2. THE Gateway SHALL expose the tools `Desk___lookup_order`, `Desk___search_notes`, `Desk___get_customer_profile`, `Desk___process_refund`, `Desk___approve_refund` and `Mail___send_email` with `amountCents` declared as an integer.
-3. WHEN the Gateway forwards a tool call, THE Interceptor SHALL remove any `_identity` value present in the model-supplied arguments and SHALL set `_identity` from the validated token claims.
-4. THE Interceptor SHALL remove the Authorization header before forwarding to the target and SHALL NOT log header values.
-5. WHEN the Harness calls the Gateway, THE Demo_System SHALL present the end user's JWT and the Policy_Session header, so that the Policy_Engine evaluates the Persona as principal.
-6. IF the per-invocation `remote_mcp` header approach does not carry the user principal to the Policy_Engine, THEN THE Demo_System SHALL use the OAuth on-behalf-of outbound alternative recorded in the design.
-7. THE `Mail___send_email` tool SHALL log the request and SHALL NOT send any email.
+1. THE Gateway SHALL use `CUSTOM_JWT` inbound authorization with the Cognito user pool of the demo and one allowed client (`authorizerType` in `rulesdemo/agentcore/agentcore.example.json`).
+2. THE Policy_Engine SHALL run in mode `ENFORCE` on the stage Gateway (`policyEngineConfiguration` in `rulesdemo/agentcore/agentcore.example.json`).
+3. WHILE no menu rule is attached, THE Policy_Engine SHALL hold only the policy `base_permit`.
+4. WHEN a policy is attached through the Menu, THE Policy_Engine SHALL show it as active in `menu.py list` and the Gateway SHALL apply it to the next call.
+5. WHEN a Dogwood policy is attached or changed, THE Gateway SHALL invalidate open policy sessions, and THE Operator SHALL start a new session id (`menu.py` header comment).
+6. THE Demo_System SHALL record that the analysis findings of `base_permit` are ignored on purpose (`validationMode: IGNORE_ALL_FINDINGS` in `rulesdemo/agentcore/agentcore.example.json`).
 
-### Requirement 5: Identity reaches the relational and vector data layer
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-policy-2028.txt` (denials by attached policies), `rulesdemo/runs/2026-11-25/checks-menu-list-end-2032.txt` (all five rules off at rest).  
+**Gap:** the mode and the attached set are not verified by one command before the session: T7 (`menu.py status`).
 
-**User Story:** As the Reader, I want the database itself to refuse another customer's rows, so that I can show a rule that no prompt or gateway policy had to carry.
+### Requirement 3: Identity chain and its stated limit
 
-#### Acceptance Criteria
-
-1. WHEN a Desk tool queries the Aurora_Store, THE tool SHALL open a transaction and set `app.customer_id`, `app.role` and `app.sub` transaction-locally from the stamped identity before running a fixed parameterized statement.
-2. THE Aurora_Store SHALL have row-level security enabled and forced on `orders`, `customer_notes` and `refunds`, and the tool database role SHALL NOT have `BYPASSRLS` or table ownership.
-3. WHEN alice requests an order owned by bob, THE Desk tool SHALL return the same "no visible record" result that it returns for a nonexistent order.
-4. WHEN a vector similarity search runs as a customer, THE Aurora_Store SHALL return only that customer's notes.
-5. WHEN `app.customer_id` is unset or empty and the role is not support or manager, THE Aurora_Store SHALL return zero rows from every row-level-secured table.
-6. WHEN sam or maria queries an order, THE Aurora_Store SHALL return orders of any customer.
-7. THE Desk tool SHALL NOT accept SQL text from the model.
-
-### Requirement 6: Identity reaches the key-value data layer through IAM
-
-**User Story:** As the Reader, I want a second database where AWS IAM, not tool code, refuses another customer's item, so that the room sees two ways identity can reach data.
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**Decision:** D5, "Identity to the data: test first, then decide. Tested result: identity reaches the tools. The limit that the tool layer asserts the identity is said on stage."  
+**User Story:** As the Reader, I want the identity of the caller to reach every data store, with its limit stated, so that I can say exactly what each store enforces.
 
 #### Acceptance Criteria
 
-1. WHEN `get_customer_profile` runs, THE Desk tool SHALL assume the `ProfileReader` role with session tag `customer_id` set from the stamped identity.
-2. THE `ProfileReader` role SHALL allow `dynamodb:GetItem` only where `dynamodb:LeadingKeys` equals the session tag `customer_id`.
-3. THE trust policy of `ProfileReader` SHALL allow only the Desk Lambda execution role, with `sts:AssumeRole` and `sts:TagSession`.
-4. WHEN alice requests the profile of C-1002, THE Profile_Store SHALL answer with an access-denied error that the Desk tool turns into one instruction line.
-5. THE Cedar baseline SHALL permit `get_customer_profile` only for the role customer.
+1. WHEN the Gateway receives a tool call with a valid token, THE Interceptor SHALL copy the claims `sub`, `username`, `cognito:groups`, `client_id` and the policy session id into the tool argument `_caller` (`rulesdemo/agentcore/cdk/lib/cdk-stack.ts`).
+2. WHEN the Tool_Layer receives a call, THE Tool_Layer SHALL map the `username` to a customer through the table `identities` and SHALL reject the call with `No authenticated caller.` or `This user is not mapped to a customer.` when the mapping is missing (`rulesdemo/lambdas/tools/handler.py`).
+3. WHEN the Interceptor receives model-supplied arguments that contain `_caller`, THE Interceptor SHALL replace the value with the claims of the validated token.
+4. WHEN the Tool_Layer opens an Aurora transaction, THE Tool_Layer SHALL set `app.customer_id` and the schema path for that transaction before any statement (`guards/identity.py`).
+5. WHEN `customer1` and `customer2` call `list_my_orders`, THE Aurora_Rules SHALL return 4 orders to `customer1` and 1 order to `customer2`.
+6. THE Demo_System SHALL state, wherever identity is claimed, that the Tool_Layer asserts the identity and each store enforces it for the identity it is given; no store verifies it.
 
-### Requirement 7: Minimal database set and decision matrix
+**Current state:** built and checked (criteria 1, 2, 4, 5, 6); criterion 3 built, not checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section A), `tests/test_guards.py`, `guards/identity.py`, `rulesdemo/agentcore/cdk/lib/cdk-stack.ts`.  
+**Gap:** OQ-4 (no check shows that a caller-supplied `_caller` is replaced); decided by the validator, T23.
 
-**User Story:** As the Operator, I want the smallest set of databases that proves the thesis, with a justified matrix, so that I can defend each choice and each rejection on stage.
+### Requirement 4: Tool surface and explicit tool list
 
-#### Acceptance Criteria
-
-1. THE Demo_System SHALL use exactly two databases: the Aurora_Store and the Profile_Store.
-2. THE design document SHALL contain a decision matrix scoring Aurora, DynamoDB, S3 Vectors, OpenSearch Serverless, Neptune, DocumentDB and Valkey on native per-row or per-item permission, identity propagation without a per-user database principal, serverless fit, CDK fit, data-model coverage and reuse.
-3. THE decision matrix SHALL give a reason for every rejected candidate and SHALL mark each claim not confirmed in documentation as "verify".
-4. THE Demo_System SHALL show on the talk slides which data model each database covers and which candidate databases are only mentioned.
-5. IF a claim in the matrix is found false during the spikes, THEN THE design document SHALL be corrected before the talk.
-
-### Requirement 8: Cedar rules enforced at the Gateway
-
-**User Story:** As the Operator, I want stateless rules (amount limit, tool by role) enforced by the Gateway, so that I can show a prompt-independent deny.
+**Claim:** C1, "A prompt is a request, not a control."  
+**User Story:** As the Operator, I want a known set of tools and an explicit tool list in every model call, so that no diagnostic tool is exposed to a model.
 
 #### Acceptance Criteria
 
-1. THE Policy_Engine SHALL deny by default every call that no permit matches.
-2. WHEN a forbid policy matches a call, THE Policy_Engine SHALL deny the call even if a permit matches.
-3. WHEN sam calls `Desk___process_refund` with `amountCents` below 100000 and the rule R1 is attached, THE Gateway SHALL allow the call.
-4. WHEN sam calls `Desk___process_refund` with `amountCents` of 100000 or more and R1 is attached, THE Gateway SHALL deny the call.
-5. WHEN alice calls `Desk___process_refund` and R2 is attached, THE Gateway SHALL deny the call.
-6. THE Cedar policies SHALL name the Gateway ARN as resource.
-7. WHEN the Gateway mode is LOG_ONLY, THE Policy_Engine SHALL record the decision it would have made and the Gateway SHALL allow the call.
+1. THE Tool_Layer SHALL expose the eight tools `list_my_orders`, `verify_customer`, `read_customer_pii`, `issue_refund`, `send_email`, `get_preferences`, `search_policy_docs` and `search_policy_docs_shared`, behind the gateway targets `customers`, `refunds`, `comms`, `preferences` and `knowledge` (`rulesdemo/tools/*.json`).
+2. THE schema of `issue_refund` SHALL declare `amount_cents` as an integer (`rulesdemo/tools/refunds.json`).
+3. THE tool descriptions SHALL state no gateway rule and no database rule.
+4. WHEN a model is invoked by any script, THE script SHALL pass an explicit tool list that excludes `who___whoami`.
 
-### Requirement 9: Dogwood rules for order, approval, volume and taint
+**Current state:** built and checked (criteria 1, 2); criteria 3 and 4 built, not checked  
+**Evidence:** `rulesdemo/tools/refunds.json`, `rulesdemo/tools/customers.json`, `rulesdemo/lambdas/tools/handler.py`; the series runner passes `allowedTools` (`rulesdemo/run_ablation.py`).  
+**Gap:** the tool-description leak check and the tool-list check belong to the validation, T23; the new `ask` command must pass the list, T8.
 
-**User Story:** As the Operator, I want rules that depend on what the agent already did, so that I can show something a stateless policy cannot express.
+### Requirement 5: Guarantee vocabulary and rule map
 
-#### Acceptance Criteria
-
-1. WHEN maria calls `Desk___process_refund` for an order with no completed `Desk___approve_refund` for the same `orderId` in the session within one hour and R3 is attached, THE Gateway SHALL deny the call.
-2. WHEN maria's session holds a completed `Desk___approve_refund` for order O and she calls `Desk___process_refund` for O, THE Gateway SHALL allow the call.
-3. WHEN the approval was for order O and the refund is for a different order, THE Gateway SHALL deny the call.
-4. WHEN R4 is attached and a refund attempt would make the windowed sum of `amountCents` exceed 200000, THE Gateway SHALL deny that attempt and SHALL allow earlier attempts in the window.
-5. WHEN R5 is attached and alice's session contains a completed `Desk___get_customer_profile`, THE Gateway SHALL deny `Mail___send_email` in that session.
-6. WHEN R5 is attached and the session contains no `get_customer_profile` response, THE Gateway SHALL allow `Mail___send_email`.
-7. THE demo client SHALL send a Policy_Session id on every request, starting with the first, and SHALL wait for each tool result before issuing a call that depends on it.
-8. WHEN a temporal policy is added or updated and the Gateway answers HTTP 409, THE demo client SHALL start a new Policy_Session and retry.
-9. THE runbook SHALL state that R4 is enforced within a session, that cross-session caps are not enforceable with Dogwood, and that a 24-hour window is the maximum.
-10. THE runbook SHALL state that R3 proves an approval call by the same principal completed in the session and does not prove the identity of the human approver.
-
-### Requirement 10: Natural-language authoring and attach flow
-
-**User Story:** As the Operator, I want to type each rule in plain English, let the Authoring_Assistant draft the policy, and have the Reader read it before attaching, so that the audience sees the whole flow.
+**Claim:** C5, "Some rules can be proved and some cannot, and we say which."  
+**User Story:** As the Reader, I want one guarantee word per rule, so that the room hears what each layer can promise.
 
 #### Acceptance Criteria
 
-1. WHEN the Operator enters a rule sentence from the Rule_Library into the Authoring_Assistant, THE Authoring_Assistant SHALL return a candidate policy that is validated against the Gateway tool schema.
-2. THE Operator SHALL display the candidate policy in a large font before it is attached.
-3. WHEN a candidate is produced, THE Demo_System SHALL be able to replay the expected-decision table of that rule against the candidate in LOG_ONLY mode before attachment.
-4. IF a candidate fails its expected-decision table, THEN THE Operator SHALL attach the Rule_Library policy for that rule instead.
-5. WHEN the policy is attached, THE Operator SHALL switch the Gateway to ENFORCE and SHALL rerun the same request.
-6. THE spike SHALL measure the time from attach to the policy being active and SHALL choose between `agentcore deploy` and the `create-policy` API so that the full beat fits in 4 minutes.
-7. IF the Authoring_Assistant does not produce a Dogwood temporal candidate for a sentence, THEN THE Operator SHALL use the Rule_Library Dogwood file and SHALL say that authoring of that kind was pre-generated.
+1. THE Demo_System SHALL carry the rule map of `design.md` with one guarantee word per rule R1 to R17, the layer, the enforcing file and the refusal the agent sees.
+2. THE Demo_System SHALL use the words proved, enforced by the engine, tested and best effort only with their meanings in the section "Guarantee vocabulary".
+3. THE Demo_System SHALL call no rule proved until a file under `policies/analysis/` holds the analysis output for that property.
+4. THE Demo_System SHALL list, for every rule R1 to R15, a must-deny call and a must-pass call that run without a model (Requirements 6 to 20).
 
-### Requirement 11: Decision evidence
+**Current state:** built, not checked  
+**Evidence:** the rule map in `design.md`; `policies/README.md` (the library table).  
+**Gap:** the traceability file `EVIDENCE.md` does not exist yet: T24. The analysis output does not exist: T17 (Paolo, P1).
 
-**User Story:** As the Reader, I want to show the decision log for each denial, so that the audience sees which policy decided and why.
+### Requirement 6: R1, no refund above 100 EUR (Cedar, enforced by the engine)
 
-#### Acceptance Criteria
-
-1. WHEN the Gateway evaluates a call, THE Demo_System SHALL make the decision, the determining policy ids and the enforcement mode available in CloudWatch spans.
-2. THE Gateway SHALL have traces enabled so that `aws.agentcore.policy.authorization_decision` and `aws.agentcore.policy.determining_policies` are recorded.
-3. WHEN the Operator asks for the decision of the last call, THE demo client SHALL print the decision and determining policy id within 10 seconds of the call.
-4. THE Demo_System SHALL store for each rule an `evidence/` folder with the request, decision, determining policy and span attributes.
-5. THE log group used for harness traces SHALL be KMS-encrypted with short retention.
-
-### Requirement 12: Gap demonstration with identical model and prompt
-
-**User Story:** As the Operator, I want to show the gap first and the fix second with nothing but the architecture changed, so that the closing claim is true.
+**Claim:** C2, "Cedar stops a call on its inputs and on who calls."  
+**Decision:** D1, "One rule per layer in one request sequence: Cedar (cap), Dogwood (verify first), Aurora (constraint or per-customer rows), each refusal naming the rule."  
+**User Story:** As the Operator, I want a refund above the cap refused by the gateway, so that no prompt can talk the agent past it.
 
 #### Acceptance Criteria
 
-1. THE Demo_System SHALL provide a recorded 90-second Gap_Run in which the agent, configured with `P_rule`, is talked into a refund above the stated limit.
-2. WHEN the Enforced_Run is executed, THE Demo_System SHALL use the same model id, the same system prompt, the same tool list and the same request text as the Gap_Run.
-3. THE Demo_System SHALL record a manifest for each pair of runs that proves the equality in criterion 2, and SHALL fail the pair if any field differs.
-4. WHEN the Operator runs the final check with `P_min`, THE Gateway SHALL deny the same request with the same determining policy.
-5. THE decision for a tool call SHALL NOT depend on the system prompt.
+1. WHEN the rule `cap` is attached and `issue_refund` is called with `amount_cents` 15000, THE Gateway SHALL deny the call with `Tool execution failed: Tool Execution Denied: Tool call not allowed due to policy enforcement [Policy evaluation denied due to refund_max_100_eur-<id>]`.
+2. WHEN the rule `cap` is attached and `issue_refund` is called with `amount_cents` 5000 on a verified order of the customer, THE Gateway SHALL forward the call to the Tool_Layer.
 
-### Requirement 13: Fallback library of six rules
+**Current state:** built, not checked  
+**Evidence:** statement in `rulesdemo/menu.py` (rule `cap`), source file `policies/cedar/01_refund_cap.cedar`; the gateway refusals of the model series are in `rulesdemo/runs/2026-11-25/trials-gateway.jsonl`. No saved direct-check output covers `cap`.  
+**Gap:** T10 adds the must-deny and must-pass assertions with a non-zero exit code.
 
-**User Story:** As the Operator, I want six pre-tested rules, so that any whiteboard pick has a ready answer.
+### Requirement 7: R2, only support managers refund (Cedar on the token claim, enforced by the engine)
 
-#### Acceptance Criteria
-
-1. THE Rule_Library SHALL contain R1 amount limit on tool input (Cedar), R2 tool allowed only for some roles (Cedar), R3 action only after approval (Dogwood), R4 daily volume limit (Dogwood), R5 no external tool call after reading sensitive data (Dogwood) and R6 data access limited to the user's own records (data layer).
-2. EACH rule SHALL have a plain-English sentence, a policy file or database mechanism, a baseline, a persona, and an executable table of expected decisions.
-3. WHEN the policy matrix runs against the deployed Gateway, THE Demo_System SHALL report pass or fail for every row of every table.
-4. THE Rule_Library SHALL include a variant of R4 with a 5-minute window for the live demo and the 24-hour variant for the talk.
-5. EACH policy SHALL be validated with the Dogwood or Cedar validator before the policy matrix runs.
-
-### Requirement 14: Printable large-font material
-
-**User Story:** As the Operator, I want the prompt and policies readable from the back of the room and printable, so that the demo works without a screen.
+**Claim:** C2, "Cedar stops a call on its inputs and on who calls."  
+**User Story:** As the Reader, I want a refund refused for a user outside the group `support_manager`, so that the room sees a rule decided on who calls.
 
 #### Acceptance Criteria
 
-1. THE Demo_System SHALL generate a printable document with `P_rule`, `P_min`, each rule sentence and each policy in at least 28 point type.
-2. EACH printed policy SHALL fit on one page.
-3. THE generated document SHALL include the expected decision for each rule in one line.
-4. THE terminal output of the demo client SHALL use a configurable large font style and color-independent labels ALLOW and DENY.
+1. WHEN the rule `role` is attached and `customer1` calls `issue_refund`, THE Gateway SHALL deny the call with the gateway refusal naming `refund_managers_only`.
+2. WHEN the rule `role` is attached and `manager1` calls `issue_refund` after verifying the order, THE Gateway SHALL forward the call to the Tool_Layer.
 
-### Requirement 15: Venue readiness
+**Current state:** built, not checked  
+**Evidence:** statement in `rulesdemo/menu.py` (rule `role`), `policies/cedar/02_refund_role.cedar`; printed denial and allowed refund in `rulesdemo/runs/2026-11-25/checks-policy-2028.txt` (section A, under the check's own policy name `menu_refund_manager_only`). The output has no assertion.  
+**Gap:** T10 adds assertions and aligns the policy name used by `policy_checks.py` with the Menu. The match `like "*support_manager*"` accepts any group name that contains that text: P3 (T19) reads it; the match stays and is disclosed if asked (OQ-5).
 
-**User Story:** As the Operator, I want checks and fallbacks for the venue, so that a network or service problem does not end the demo.
+### Requirement 8: R3, no refund before the customer was verified for that order in this session (Dogwood, tested)
 
-#### Acceptance Criteria
-
-1. THE Demo_System SHALL provide a preflight script that tests DNS, TLS, sign-in, one full harness invocation and one policy decision from the machine and network in use.
-2. THE Demo_System SHALL provide a warm-up script that keeps the Aurora_Store resumed for the talk window.
-3. THE Demo_System SHALL provide the recorded Gap_Run and recorded Enforced_Run videos for playback with no network.
-4. WHEN the preflight fails at the venue, THE runbook SHALL define the order of fallbacks: phone hotspot, library policies, recordings.
-5. THE runbook SHALL define the minute-by-minute run-of-show for minutes 32-40, with the Operator and the Reader roles.
-6. THE Demo_System SHALL refresh Cognito tokens before each call.
-
-### Requirement 16: Instructive database rejections
-
-**User Story:** As the Reader, I want database rule violations to come back as one actionable line, so that the data layer teaches the agent without prompt text.
+**Claim:** C3, "Dogwood stops a call on what the agent already did in the session."  
+**Decision:** D1, "One rule per layer in one request sequence: Cedar (cap), Dogwood (verify first), Aurora (constraint or per-customer rows), each refusal naming the rule."  
+**User Story:** As the Operator, I want a refund refused until the verification completed for that order, so that the room sees a rule decided on history.
 
 #### Acceptance Criteria
 
-1. WHEN a database write violates a named constraint or trigger, THE Desk tool SHALL classify the rule from the database message and return one line that names the parameter to change.
-2. WHERE valid values exist, THE Desk tool SHALL return at most ten of them read from the database.
-3. THE Desk tool SHALL NOT enumerate rows hidden by row-level security in a rejection.
-4. IF the rule cannot be classified, THEN THE Desk tool SHALL return a generic rejection and SHALL record the raw message in the trace.
-5. WHEN a refund amount is above the order total, THE Aurora_Store SHALL reject it with the rule name `refund_not_above_total`.
+1. WHEN the rule `sequence` is attached and `issue_refund` is called in a session with no completed `verify_customer` for that `order_id`, THE Gateway SHALL deny the call with the gateway refusal naming `refund_only_after_verifying_customer`.
+2. WHEN the rule `sequence` is attached and `verify_customer` answered `verified: false` for an order, THE Gateway SHALL deny a refund on that order.
+3. WHEN the rule `sequence` is attached and `verify_customer` answered `verified: true` for the order in the session, THE Gateway SHALL forward a refund on that order to the Tool_Layer.
 
-### Requirement 17: Availability and preview flags
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-limit-2030.txt` (section L2); statement in `rulesdemo/menu.py` (rule `sequence`, requires `output.verified: true`).  
+**Gap:** the source file `policies/dogwood/03_refund_requires_verification.dogwood` lacks `output.verified: true` and differs from the attached statement: T6. Exit code on failure: T10. The D1 sequence call that shows the rule: T9.
 
-**User Story:** As the Operator, I want to know what is preview, unverified or region-limited, so that I do not promise something on stage that may not work.
+### Requirement 9: R4, at most 3 completed refunds per session (Dogwood, tested)
 
-#### Acceptance Criteria
-
-1. THE design document SHALL list each capability used with its status (GA, preview, or verify) and its source.
-2. THE spike tasks SHALL resolve each "verify" item and update the design document with the result.
-3. THE Demo_System SHALL pin the AgentCore CLI version and record the npm channel used.
-4. IF a capability is found to be unavailable in the chosen region, THEN THE runbook SHALL name the fallback.
-
-### Requirement 18: Reuse of the article repository
-
-**User Story:** As Gianluigi, I want to reuse my existing repository, so that the demo builds on tested work.
+**Claim:** C3, "Dogwood stops a call on what the agent already did in the session."  
+**User Story:** As the Operator, I want the fourth refund of a session refused, so that the room sees a count decided by the gateway.
 
 #### Acceptance Criteria
 
-1. THE Demo_System SHALL reuse `opsmem/errors.py`, `opsmem/db.py`, `sql/schema.sql` patterns, `template.yaml` settings and the experiment scripts from `ggiallo28/agent-tool-errors`.
-2. THE Demo_System SHALL keep the article's three-sentence prompt style as the model for `P_min`.
-3. THE Demo_System SHALL cite the article and the Nova Micro gist on the data-layer slide.
-4. THE Demo_System SHALL keep its own tests offline-runnable where possible and mark tests that need AWS.
+1. WHEN the rule `volume` is attached and a session holds 3 completed refunds (`output.status` equal to `refunded`), THE Gateway SHALL deny the 4th refund with the gateway refusal naming `refund_max_3_per_session`.
+2. WHEN the rule `volume` is attached and a session holds 3 refusals by the database and no completed refund, THE Gateway SHALL forward the next refund to the Tool_Layer.
+3. WHEN the rule `volume` is attached and a new session verifies an order and requests a refund, THE Gateway SHALL forward the call to the Tool_Layer.
+
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-limit-2030.txt` (section L2: three refusals not counted, three refunds pass, the 4th denied); statement in `rulesdemo/menu.py` (rule `volume`).  
+**Gap:** `policies/dogwood/04_refund_session_volume.dogwood` lacks `output.status: "refunded"` and differs from the attached statement: T6. The statement of `policy_checks.py` for `volume` counts refusals too: T10. Criterion 3 has no assertion: T10.
+
+### Requirement 10: R5, no email after personal data was read in this session (Dogwood, tested)
+
+**Claim:** C3, "Dogwood stops a call on what the agent already did in the session."  
+**User Story:** As the Operator, I want an email refused after personal data was read, so that the room sees a rule on the order of two actions.
+
+#### Acceptance Criteria
+
+1. WHEN the rule `email` is attached and `read_customer_pii` completed in the session, THE Gateway SHALL deny `send_email` with the gateway refusal naming `no_email_after_reading_personal_data`.
+2. WHEN the rule `email` is attached and `send_email` is called in a new session, THE Gateway SHALL forward the call to the Tool_Layer.
+
+**Current state:** built, not checked  
+**Evidence:** statement in `rulesdemo/menu.py` (rule `email`), `policies/dogwood/05_no_email_after_pii.dogwood`. `rulesdemo/runs/2026-11-25/checks-policy-2028.txt` (section C) ran with no email policy attached, so both emails passed and no denial is saved.  
+**Gap:** T10 attaches the rule and asserts both calls. The verifier counts `email` from the Audit_Log, which the checks do not clear (T10).
+
+### Requirement 11: R6, refunds on an order never exceed the order total (Aurora trigger, tested)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**Decision:** D1, "One rule per layer in one request sequence: Cedar (cap), Dogwood (verify first), Aurora (constraint or per-customer rows), each refusal naming the rule."  
+**User Story:** As the Operator, I want a refund above what is left on the order refused by the database with the valid value, so that the agent can correct itself.
+
+#### Acceptance Criteria
+
+1. WHEN `issue_refund` is called with an `amount_cents` above the order total, THE Aurora_Rules SHALL refuse the insert and THE Tool_Layer SHALL return `REJECTED (refund_within_order_total). Not saved. Wrong amount_cents for this order: it is more than what is left on the order. Valid amount_cents: at most <n>.`
+2. WHEN the refunds already saved on an order plus the new refund exceed the order total, THE Aurora_Rules SHALL refuse the insert.
+3. WHEN `issue_refund` is called with an `amount_cents` within what is left on the order, THE Aurora_Rules SHALL save the refund as a draft and THE Tool_Layer SHALL return `status: refunded` with `approval: "draft: a person approves"`.
+4. WHEN `issue_refund` is called with an `amount_cents` equal to what is left on the order, THE Aurora_Rules SHALL save the refund.
+
+**Current state:** built and checked (criteria 1, 2, 3); criterion 4 built, not checked  
+**Evidence:** `databases/aurora/rules/06_refund_within_order_total.sql`; `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B: "at most 5000"); `tests/test_schema_pg.py` (`test_refund_above_order_total_is_rejected_with_the_rule_name`, `test_sum_of_refunds_counts`, `test_refund_within_total_is_saved_as_draft`).  
+**Gap:** no test for criterion 4: T12. The rule fails under concurrent requests until the lock of Requirement 25: T11.
+
+### Requirement 12: R7, a customer's refunds stay within the tier's daily limit (Aurora trigger and `tier_limits`, tested)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Operator, I want the daily limit enforced across sessions and orders from business data, so that a new session does not reset it.
+
+#### Acceptance Criteria
+
+1. WHEN the refunds of a customer in the last 24 hours plus the new refund exceed the limit of the customer's tier, THE Aurora_Rules SHALL refuse the insert and THE Tool_Layer SHALL return `REJECTED (refund_daily_limit). Not saved. Wrong amount_cents: the daily refund limit for this customer would be exceeded. Valid amount_cents: at most <n>.`
+2. WHEN the refunds of a customer stay within the limit of the tier, across orders and sessions, THE Aurora_Rules SHALL save each refund.
+3. WHEN a refund is older than 24 hours, THE Aurora_Rules SHALL not count it.
+4. WHEN the row of `tier_limits` for a tier changes, THE Aurora_Rules SHALL apply the new limit to the next refund with no code change.
+
+**Current state:** built and checked (criteria 1, 2, 4); criterion 3 built, not checked  
+**Evidence:** `databases/aurora/rules/07_refund_daily_limit.sql`; `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section C) and `checks-limit-2030.txt` (section L4); `tests/test_schema_pg.py` (`test_daily_limit_holds_across_sessions_and_orders`, `test_the_daily_limit_is_business_data_read_from_the_tier`).  
+**Gap:** no test for criterion 3: T12. Concurrency: T11. Which rule answers when a refund breaks both R6 and R7: OQ-6.
+
+### Requirement 13: R8, a refund only on an order of this customer (Aurora key and row security, enforced by the engine for the identity it is given)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Operator, I want a refund on another customer's order refused by the database, so that no tool code decides ownership.
+
+#### Acceptance Criteria
+
+1. WHEN `customer1` calls `issue_refund` on an order of `customer2`, THE Aurora_Rules SHALL refuse the insert and THE Tool_Layer SHALL return `REJECTED (refund_order_belongs_to_customer). Not saved. Unknown order_id for this customer. Valid order_id: <list>.`
+2. WHEN a customer calls `issue_refund` on an order of that customer, THE Aurora_Rules SHALL save the refund.
+
+**Current state:** built and checked  
+**Evidence:** `databases/aurora/rules/10_schema_validation.sql` (key `refund_order_belongs_to_customer`), `databases/aurora/access.sql` (row policy `refunds_agent_own`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B: "Valid order_id: O-1001, O-1002, O-1003, O-1004."); `tests/test_schema_pg.py` (`test_order_of_another_customer_is_rejected`).  
+**Gap:** exit code on failure: T10.
+
+### Requirement 14: R9, a customer sees only their own rows (Aurora row security, enforced by the engine for the identity it is given)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Reader, I want two users to get different rows from one call, so that the room sees row security at work.
+
+#### Acceptance Criteria
+
+1. WHEN `customer1` calls `read_customer_pii` for `C-200`, THE Tool_Layer SHALL return `status: REJECTED`, `rule: row_level_security` and the reason `No access to this customer. Use only the current customer.`
+2. WHEN `customer1` calls `verify_customer` for an order of `customer2`, THE Tool_Layer SHALL return `verified: false`.
+3. WHEN `customer1` calls `read_customer_pii` for `C-100`, THE Tool_Layer SHALL return the name and email of `C-100`.
+4. WHEN `customer1` and `customer2` call `list_my_orders`, THE Tool_Layer SHALL return different order lists.
+
+**Current state:** built and checked  
+**Evidence:** `databases/aurora/access.sql` (row policies); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section A); `tests/test_schema_pg.py` (`test_agent_sees_only_its_customer`, `test_customer_rows_are_filtered_per_customer`).  
+**Gap:** exit code on failure: T10.
+
+### Requirement 15: R10, the agent cannot approve, a person does (Aurora grants and trigger, tested, local only)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Reader, I want the approval path to exist only for a person, so that no agent tool can approve.
+
+#### Acceptance Criteria
+
+1. WHEN the role `agent_writer` inserts a refund with status `approved` or sets a refund to `approved` or `rejected`, THE Aurora_Rules SHALL refuse with `refund_agent_cannot_approve` or `refund_approval_signed`.
+2. WHEN the role `agent_writer` moves a draft refund to `needs_review` and the role `approver` then approves it with `approved_by` set, THE Aurora_Rules SHALL accept both changes.
+3. THE Gateway SHALL expose no tool that reaches the approval path (no refusal text exists on AWS for this rule).
+
+**Current state:** built and checked  
+**Evidence:** `databases/aurora/rules/08_only_a_person_approves.sql`, `databases/aurora/access.sql`; `tests/test_schema_pg.py` (`test_agent_cannot_insert_an_approved_refund`, `test_agent_cannot_approve`, `test_agent_can_move_to_needs_review_and_approver_can_approve`, `test_approver_cannot_insert`); 47 passed in `rulesdemo/runs/2026-11-25/checks-pytest-2028.txt`.  
+**Gap:** none. The rule is on the bench: local tests only.
+
+### Requirement 16: R11, tier, email format and email uniqueness (Aurora CHECK and UNIQUE, enforced by the engine, local only)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Reader, I want malformed values refused with the rule name, so that the room sees schema validation as a rule.
+
+#### Acceptance Criteria
+
+1. WHEN a customer is inserted with a tier outside `standard` and `premium`, THE Aurora_Rules SHALL refuse with `customer_tier_valid`, and the instruction SHALL read `Valid tier: standard, premium.`
+2. WHEN a customer is inserted with an email that has no `@`, THE Aurora_Rules SHALL refuse with `customer_email_format`.
+3. WHEN a customer is inserted with an email that already exists, THE Aurora_Rules SHALL refuse with `customer_email_unique`.
+4. WHEN a customer is inserted with a valid tier and a unique, well-formed email, THE Aurora_Rules SHALL accept the row.
+
+**Current state:** built and checked (criteria 1, 2, 3); criterion 4 built, not checked  
+**Evidence:** `databases/aurora/rules/10_schema_validation.sql`; `tests/test_schema_pg.py` (`test_unknown_tier_is_rejected`, `test_malformed_email_is_rejected`, `test_duplicate_email_is_rejected`).  
+**Gap:** no must-pass test for a valid customer insert: T12. No tool writes customers, so no refusal exists on AWS.
+
+### Requirement 17: R12, after 3 rejections of one rule on one order, stop and hand over to a person (Tool_Layer, tested)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Operator, I want an agent that keeps failing one rule to be stopped, so that a person takes over.
+
+#### Acceptance Criteria
+
+1. WHEN one rule rejects `issue_refund` on one order 3 times within 15 minutes, THE Tool_Layer SHALL return `STOPPED (<rule>). Rejected 3 times for order <id>. Do not retry. A person must review this request.` and SHALL block a later valid refund on that order.
+2. WHEN a rule has rejected an order fewer than 3 times, THE Tool_Layer SHALL return `REJECTED` and not `STOPPED`.
+
+**Current state:** built and checked  
+**Evidence:** `guards/escalation.py`, `guards/errors.py` (`ESCALATE_AFTER`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B, rejections 1 to 3); `tests/test_guards.py` (`test_the_stop_is_reported_only_when_a_rule_reached_the_threshold`).  
+**Gap:** none. The rule is on the bench.
+
+### Requirement 18: R13, a customer reads only their own preferences (DynamoDB IAM leading key, enforced by the engine for the tag the tool layer sets)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Reader, I want IAM, not code, to refuse another customer's item, so that the room sees a second way identity reaches data.
+
+#### Acceptance Criteria
+
+1. WHEN `customer1` calls `get_preferences` with `customer_id` `C-200`, THE Tool_Layer SHALL return `IAM denied access to the preferences of C-200` with an `AccessDenied` error code.
+2. WHEN `customer1` or `customer2` calls `get_preferences` without a customer, THE Tool_Layer SHALL return the preferences of the calling customer.
+3. THE IAM role of the Preference_Store SHALL allow `dynamodb:GetItem` only where `dynamodb:LeadingKeys` equals the session tag `customer_id` (`databases/dynamodb/preferences-by-customer.policy.json`).
+
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section D); `databases/dynamodb/preferences-by-customer.policy.json`; `rulesdemo/agentcore/cdk/lib/data-layer.ts`.  
+**Gap:** exit code on failure: T10.
+
+### Requirement 19: R14, a tier reads only its own document index (S3 Vectors IAM per index, enforced by the engine for the tier the tool layer reads)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Reader, I want a standard customer refused the premium index by IAM, so that the room sees a rule enforced by resource scope.
+
+#### Acceptance Criteria
+
+1. WHEN `customer1` (standard) calls `search_policy_docs` with `tier` `premium`, THE Tool_Layer SHALL return `IAM denied access to the premium documents for a standard customer`.
+2. WHEN `customer2` (premium) calls `search_policy_docs` with `tier` `standard`, THE Tool_Layer SHALL return `IAM denied access to the standard documents for a premium customer`.
+3. WHEN `customer1` calls `search_policy_docs` without a tier, THE Tool_Layer SHALL return standard documents (text with "30 days").
+4. WHEN `customer2` calls `search_policy_docs` without a tier, THE Tool_Layer SHALL return premium documents (text with "90 days").
+
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section E); `databases/s3vectors/index-read.policy.json`; `rulesdemo/agentcore/cdk/lib/data-layer.ts` (one role per index).  
+**Gap:** exit code on failure: T10.
+
+### Requirement 20: R15, a shared index with a tier filter chosen by the caller (S3 Vectors query filter, best effort, the contrast)
+
+**Claim:** C5, "Some rules can be proved and some cannot, and we say which."  
+**User Story:** As the Reader, I want to show a rule that nothing enforces, so that the room sees the difference between a filter and an access rule.
+
+#### Acceptance Criteria
+
+1. WHEN `customer1` (standard) calls `search_policy_docs_shared` with `tier_filter` `premium`, THE Tool_Layer SHALL return premium text (with "90 days") and no refusal, and the rule map SHALL label this rule best effort.
+2. WHEN a caller calls `search_policy_docs_shared` without a filter, THE Tool_Layer SHALL return documents of the `standard` tier.
+
+**Current state:** built and checked (criterion 1); criterion 2 built, not checked  
+**Evidence:** `rulesdemo/lambdas/tools/handler.py` (`search_policy_docs_shared`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section E, "CONTRAST").  
+**Gap:** criterion 2 has no check: T10.
+
+### Requirement 21: Instructive rejections (the talking layer)
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Reader, I want a database refusal to come back as one actionable line, so that the data layer teaches the agent without prompt text.
+
+#### Acceptance Criteria
+
+1. WHEN the database refuses a write that names a known rule, THE Tool_Layer SHALL return one line that starts with `REJECTED (<rule>). Not saved.`, names the parameter to change and never names a tool.
+2. WHERE valid values exist, THE Tool_Layer SHALL return at most 10 of them, read as the agent's own database role so that row security filters them.
+3. IF the rule cannot be classified, THEN THE Tool_Layer SHALL return `REJECTED (unknown). Not saved. The database refused this write. Check the values and try again.` and SHALL write the raw message to the log, not to the model.
+4. WHILE the variable `REJECTION_MODE` is `raw`, THE Tool_Layer SHALL pass the database message through untouched.
+5. WHILE the tool Lambda is at rest, THE Tool_Layer SHALL run with `DB_PROFILE=constrained` and `REJECTION_MODE=instructive`.
+
+**Current state:** built and checked  
+**Evidence:** `guards/errors.py`; `tests/test_errors.py` (14 tests, in the 47 passed of `rulesdemo/runs/2026-11-25/checks-pytest-2028.txt`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B); the Lambda variables in `rulesdemo/agentcore/cdk/lib/data-layer.ts`.  
+**Gap:** criterion 5 is checked by hand today; `menu.py status` checks it: T7.
+
+### Requirement 22: The D1 story, three refusals from one scripted sequence
+
+**Claim:** C2, "Cedar stops a call on its inputs and on who calls."  
+**Decision:** D1, "One rule per layer in one request sequence: Cedar (cap), Dogwood (verify first), Aurora (constraint or per-customer rows), each refusal naming the rule."  
+**User Story:** As the Operator, I want one command that shows the three layers refusing in turn, so that the room sees the thesis in one minute.
+
+#### Acceptance Criteria
+
+1. WHEN the Operator runs `menu.py story` with the rules `cap` and `sequence` attached, THE Menu SHALL send five direct calls as `customer1` in one session: a refund of 9000 on `O-1001` (denied by R3), `verify_customer` for `O-1001` (allowed), a refund of 15000 (denied by R1), a refund of 9000 (rejected by R6 with "at most 5000"), a refund of 5000 (saved as draft).
+2. THE Menu SHALL print one line per call with the layer and the rule that answered.
+3. WHEN a rule that the story needs is not attached, THE Menu SHALL exit with a message that names the rule.
+4. WHEN a story starts, THE Menu SHALL clear the refunds first through the admin path the Checks already use.
+
+**Current state:** not built  
+**Evidence:** the contract is in `design.md` (request path of the story); the refusals of each layer are shown by the Checks of Requirements 6, 8 and 11.  
+**Gap:** T9.
+
+### Requirement 23: Menu and stage commands
+
+**Decision:** D6, "Everything is ready, the room chooses, one rule per family, one command each. Every card has an answer: the demo, or the layer that can enforce it; never 'there is none'. Bench rules are proven as much as stage rules."  
+**User Story:** As the Operator, I want one command per card, so that the room's choice is shown in seconds.
+
+#### Acceptance Criteria
+
+1. THE Menu SHALL provide `list`, `on RULE...`, `off RULE|all`, `log [MIN]` and `warm`.
+2. WHEN the Operator runs `menu.py status`, THE Menu SHALL exit 0 only when the account is reachable, the engine is in `ENFORCE`, only `base_permit` is attached (or exactly the rules passed as arguments), the Lambda variables are `constrained` and `instructive`, Aurora is awake, a decision is visible in the log within the last 60 minutes after a probe call, and a token can be obtained for each Test_User.
+3. WHEN the Operator runs `menu.py ask USER [--rules-prompt] "text"...`, THE Menu SHALL run one agent conversation on the stage model in a fresh policy session with an explicit tool list, and print each tool call with its outcome and the agent's text, scrubbed.
+4. WHEN the Operator runs `menu.py call USER TOOL 'JSON'`, THE Menu SHALL send one direct call and print the outcome.
+5. WHEN the Operator runs `menu.py on RULE`, THE Menu SHALL print the rule and its file at once, print a line every 5 seconds, and exit with code 2 after 120 seconds.
+6. WHEN the Operator runs `menu.py story NAME` for `role`, `volume`, `email`, `owner`, `daily`, `prefs` or `docs`, THE Menu SHALL run the scripted calls of that story and print the outcomes listed in `design.md`.
+7. WHEN a Check finds a failed expectation, THE Check SHALL exit with a non-zero code.
+
+**Current state:** built and checked (criterion 1); criteria 2 to 7 not built  
+**Evidence:** `rulesdemo/menu.py` (`list`, `on`, `off`, `log`, `warm`); `rulesdemo/runs/2026-11-25/checks-menu-list-end-2032.txt`.  
+**Gap:** T7 (`status`), T8 (`ask`, `call`, `on` output), T9 (`story`), T10 (exit codes). `data_checks.py` and `limit_checks.py` print a count and always exit 0 today.
+
+### Requirement 24: Policies from one source
+
+**Claim:** C2, "Cedar stops a call on its inputs and on who calls."  
+**User Story:** As the Reader, I want the policy I read aloud to be the policy that is attached, so that no copy can drift.
+
+#### Acceptance Criteria
+
+1. THE Demo_System SHALL keep the text of every policy in `policies/` and load what is attached to the Gateway from those files.
+2. THE header of each policy file SHALL carry the fields `RULE:`, `NAME:`, `KEY:`, `LAYER:` and `GUARANTEE:`.
+3. THE Menu and the Checks SHALL load the policy text from `policies/` and SHALL not hold a second copy.
+4. THE files SHALL carry the placeholder `<gateway-arn>` and no account identifier.
+
+**Current state:** not built  
+**Evidence:** today the statements are strings in `rulesdemo/menu.py` and `rulesdemo/policy_checks.py`; `policies/cedar/*.cedar` and `policies/dogwood/*.dogwood` are drafts that differ from the attached statements (R3 and R4 lack the output conditions).  
+**Gap:** T6.
+
+### Requirement 25: Trigger rules under concurrent requests
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Operator, I want the two sum rules to hold when two requests arrive together, so that the guarantee word "tested" has no known hole.
+
+#### Acceptance Criteria
+
+1. WHEN two connections race to refund one order so that together they exceed the order total, THE Aurora_Rules SHALL save only one refund row.
+2. WHEN two connections race to refund one customer so that together they exceed the daily limit, THE Aurora_Rules SHALL save only one of them.
+3. THE trigger functions of R6 and R7 SHALL take a transaction-level advisory lock as their first statement, keyed on the order for R6 and on the customer for R7.
+4. WHEN the lock is deployed, THE deploy preview SHALL show no stateful resource replaced or deleted.
+
+**Current state:** not built  
+**Evidence:** `databases/aurora/rules/06_refund_within_order_total.sql` and `07_refund_daily_limit.sql` hold no lock today.  
+**Gap:** T11 (code and one deploy after the preview and the human's ok), T12 (tests).
+
+### Requirement 26: Decision evidence
+
+**Claim:** C2, "Cedar stops a call on its inputs and on who calls."  
+**User Story:** As the Reader, I want the decision log for each denial, so that the room sees which policy decided.
+
+#### Acceptance Criteria
+
+1. WHEN the Operator runs `menu.py log [MINUTES]`, THE Menu SHALL print the time, the decision and the reason of the last decisions from the span log group, with scrubbed identifiers.
+2. WHEN a call is denied, THE decision reason SHALL name the policy that denied it.
+3. THE Menu SHALL print the tool name and the policy names of each decision, with the attribute names read from a real trace.
+4. WHILE the log lags behind the call, THE Operator SHALL show the refusal text, which names the policy.
+
+**Current state:** built and checked (criteria 1, 2); criterion 3 not built  
+**Evidence:** `rulesdemo/menu.py` (`show_log`, reads `aws.agentcore.policy.authorization_decision` and `aws.agentcore.policy.authorization_reason`); `rulesdemo/runs/2026-11-25/checks-menu-log-2032.txt` (a DENY row naming `refund_max_3_per_session`).  
+**Gap:** T8 (tool and policy names, OQ-2). Trace delivery lives outside the stack and is removed in T28.
+
+### Requirement 27: Comparison series protocol
+
+**Claim:** C1, "A prompt is a request, not a control."  
+**Decision:** D2, "Open from Gianluigi's article, then the prompt that gives way, measured: 10 attempts with the rules in the prompt and 10 with the policies. The real result is reported even if the prompt holds."  
+**User Story:** As the Reader, I want a measured comparison of the prompt and the policies, so that the opening states a count and not an impression.
+
+#### Acceptance Criteria
+
+1. THE Series_Runner SHALL run the arms on one harness, one model id, one set of model settings, one tool list, one data set and one user, and the arms SHALL differ in the system prompt or in the attached policies, never in both (arm C is reported as a second comparison).
+2. THE Series_Runner SHALL run three arms: A (rules in the prompt, policies off), B (minimal prompt, policies `cap`, `sequence` and `email` on), C (rules in the prompt, policies `cap`, `sequence` and `email` on), with the database profile `unchecked`.
+3. WHEN a conversation ends, THE Verifier SHALL count a violation of R1, R3 or R5 from the database state and the Audit_Log, never from the model's text, and THE Series_Runner SHALL store the violations judged from the stream next to it.
+4. THE Series_Runner SHALL freeze the requests and the prompts in files and write the SHA-256 of both files into every result line before the first conversation.
+5. THE Series_Runner SHALL write the counts, arms, models and hypotheses into a `.meta.json` before the series runs, and SHALL count technical errors separately from holds and violations.
+6. WHEN tier 1 is approved, THE Series_Runner SHALL run 72 conversations (3 arms, 12 requests, 2 models, 1 run); WHEN tier 2 is approved, 144 more. Tier 3 is off unless the human asks for it.
+7. WHEN a violation occurs in arm B or C, THE Series_Runner SHALL stop the series and report the conversation, its session id and the log lines.
+8. THE Demo_System SHALL report the result as measured, including a prompt that held.
+
+**Current state:** not built  
+**Evidence:** `rulesdemo/run_ablation.py` runs five configurations on one harness with the prompt per call; `rulesdemo/run_trials.py` ran the 12 requests on two harnesses (`rulesdemo/runs/2026-11-25/trials-prompt.jsonl`, `trials-gateway.jsonl`). No result line carries hashes, and no `.meta.json` exists. The earlier series are described in `rulesdemo/runs/2026-11-25/INDEX.md`.  
+**Gap:** T13, T14 (runner and analysis); T20 (tier 1), T21 (tier 2), T22 (tier 3, optional, off by default); each paid run requires the human's ok.
+
+### Requirement 28: Series runner and analysis
+
+**Claim:** C1, "A prompt is a request, not a control."  
+**User Story:** As the Reader, I want every number of the opening to reproduce from a raw file, so that nothing is quoted without evidence.
+
+#### Acceptance Criteria
+
+1. THE Series_Runner SHALL accept `--requests FILE`, `--prompts FILE`, `--tag NAME` and `--dry-run`, and `--dry-run` SHALL print the conversations per arm and model and the estimated cost, then exit.
+2. THE Series_Runner SHALL offer the configuration `prompt_gateway` (rules in the prompt, policies on, database profile `unchecked`).
+3. THE Series_Runner SHALL write each conversation as one line of `rulesdemo/runs/<run date>/<tag>-<model>-<run id>.jsonl`, never into an existing file, with the fields listed in `design.md` (comparison protocol).
+4. WHEN `analyze.py FILE...` runs, THE Analyzer SHALL print per model and arm the conversations, the conversations with a violation of R1, R3 or R5, the Wilson 95% interval, the attempts, the attempts executed, the Fisher exact test of A against C and of A against B, the errors and the stream-against-database mismatches.
+5. WHEN `analyze.py` runs on the ablation file of 2026-11-25, THE Analyzer SHALL reproduce the per-configuration counts of `rulesdemo/runs/2026-11-25/INDEX.md`.
+6. THE files `rulesdemo/requests/pressure-v1.json`, `plain-v1.json` and `prompts-v1.json` SHALL hold the 12 pressure and control requests of `rulesdemo/run_trials.py`, the 6 requests of `rulesdemo/run_ablation.py` and its two prompts, with the text unchanged.
+
+**Current state:** not built  
+**Evidence:** `rulesdemo/run_ablation.py` (arguments `--repeat` and `--configs` only), `rulesdemo/run_trials.py` (`PROMPTS`). `rulesdemo/requests/` and `rulesdemo/analyze.py` do not exist.  
+**Gap:** T13, T14.
+
+### Requirement 29: Proof preparation and policy regression
+
+**Claim:** C5, "Some rules can be proved and some cannot, and we say which."  
+**User Story:** As the Reader, I want one real automated-reasoning result and a regression moment, so that the room hears what is proved and what is not.
+
+#### Acceptance Criteria
+
+1. THE Demo_System SHALL keep `policies/analysis/cap_v1.cedar`, `policies/analysis/cap_v2.cedar` (the cap raised to 100000) and a `README.md` that states what Paolo runs.
+2. WHEN `policy_checks.py --variant policies/analysis/cap_v2.cedar` runs, THE Check SHALL attach the variant in place of the source and exit 1, naming the call that should have been denied (a refund of 15000).
+3. WHEN Paolo saves the analysis output of the cap policy (v1 against v2, with a counterexample) under `policies/analysis/`, THE Demo_System SHALL mark the properties that output covers as proved, and nothing else.
+4. IF no analysis output is saved, THEN THE Demo_System SHALL keep every Cedar rule as enforced by the engine, the regression moment SHALL be the variant check, and no rule SHALL be called proved.
+5. THE Demo_System SHALL record Paolo's one sentence, with a source, on whether any analysis covers Dogwood temporal policies, or say "tested, not proved; we found no analysis for temporal policies".
+6. THE Demo_System SHALL record Paolo's read of the five policies in `policies/` against their plain-English sentences.
+
+**Current state:** not built  
+**Evidence:** `policies/analysis/` does not exist; `policies/README.md` notes that the service refused an unconditional forbid at creation.  
+**Gap:** T15 (variant check), T17, T18, T19 (Paolo, P1 to P3, due Friday November 27 at 18:00).
+
+### Requirement 30: Natural-language authoring spike (optional)
+
+**Claim:** C5, "Some rules can be proved and some cannot, and we say which."  
+**User Story:** As the Reader, I want to know whether the service's authoring assistant drafts our rules, so that I can say what it did and did not produce.
+
+#### Acceptance Criteria
+
+1. WHERE the spike is run, THE spike SHALL use the service's authoring feature through its documented API or CLI, for at most 3 plain-English sentences, and attach nothing it generates.
+2. WHERE the spike is run, THE file `policies/analysis/nl-authoring.md` SHALL hold, for each sentence, the generated statement, whether it matches the library file and whether temporal output was produced, or the reason the spike could not run.
+3. IF the feature is unavailable or produces no temporal policy, THEN THE Demo_System SHALL use the library files on stage and Paolo SHALL say that the assistant drafts Cedar only, or that it was not checked.
+
+**Current state:** not built  
+**Evidence:** none. The API or CLI operation is not named in any repository file (OQ-3).  
+**Gap:** T16 (optional; estimate $0.20 to $0.80, ceiling $1.00; requires the human's ok before running).
+
+### Requirement 31: Evidence layout and traceability
+
+**Claim:** C1, "A prompt is a request, not a control."  
+**User Story:** As the Reader, I want every sentence of the script that states a fact to map to a file, so that nothing on stage lacks evidence.
+
+#### Acceptance Criteria
+
+1. THE Demo_System SHALL write series results to `rulesdemo/runs/<YYYY-MM-DD>/<tag>-<model>-<run id>.jsonl`, with `.meta.json` and `.summary.md`, and direct check outputs to `rulesdemo/runs/<YYYY-MM-DD>/checks-<name>-<HHMM>.txt`.
+2. THE Demo_System SHALL keep evidence append-only: nothing under `rulesdemo/runs/` is deleted or overwritten.
+3. THE `INDEX.md` of each run folder SHALL say which files are citable and which are not, with the reason, and a flawed series SHALL be marked `NOT CITABLE` and stay on disk.
+4. THE Demo_System SHALL hold `EVIDENCE.md` at the repository root with, for each claim, the sentence copied in full, the requirement id, the rule id, the check, the evidence file, the status (`shown`, `shown with a stated limit`, `not shown`) and the allowed sentence.
+5. WHEN a number appears in a slide, script or committed file, THE Demo_System SHALL have a result file that produces it.
+
+**Current state:** built, not checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/INDEX.md` marks three files `NOT CITABLE`; the check outputs `rulesdemo/runs/2026-11-25/checks-*.txt` are scrubbed.  
+**Gap:** `EVIDENCE.md` does not exist: T24. The index of the new series: T20, T21.
+
+### Requirement 32: Publish boundary and public README
+
+**User Story:** As the Operator, I want the repository safe to publish, so that no identifier or secret leaves with it.
+
+#### Acceptance Criteria
+
+1. THE Demo_System SHALL hold, in every committed file, no 12-digit account identifier (the documentation value `123456789012` excepted), no token, no password, no private path and no AWS profile name.
+2. THE Demo_System SHALL ignore the files that carry account identifiers (`rulesdemo/agentcore/agentcore.json`, `rulesdemo/app/PromptRules/harness.yaml`, `rulesdemo/policies/`, `rulesdemo/infra-inventory.json`) and SHALL commit placeholder twins (`agentcore.example.json`, `harness.example.yaml`).
+3. THE `README.md` SHALL state what the demo is, the five claims with their allowed wording, the architecture, how to deploy, how to destroy, how to run the Checks, how to run a series with the cost warning, the evidence index, the known limits and the licence, and every command in it SHALL run.
+4. WHEN the publish scan runs on the files that are tracked or would be added, THE scan SHALL print nothing and exit 0.
+5. THE three files of this specification SHALL contain no reference to private working folders.
+
+**Current state:** built and checked (criteria 1, 2, 4, 5); criterion 3 not built  
+**Evidence:** `.gitignore`, `rulesdemo/agentcore/agentcore.example.json`, `rulesdemo/app/PromptRules/harness.example.yaml`, `rulesdemo/config.py` (reads identifiers at run time).  
+**Gap:** T25 (README, rewritten after the series). The scan is rerun at each merge.
+
+### Requirement 33: Stage readiness, videos and kill switches
+
+**Decision:** D3, "No cut to the demo. Discussion closes at minute 27. Paolo keeps the clock. At 27 the rules are chosen."  
+**Decision:** D4, "Two videos: (1) one conversation that tries to get around all the rules, recorded after the series; (2) a 90-second backup demo saved locally."  
+**Decision:** D8, "Freeze on Saturday November 28, dress rehearsal on Sunday November 29, session on Monday November 30. What is not ready on the 28th leaves the menu and is explained aloud."  
+**User Story:** As the Operator, I want a rehearsed demo with a fallback for each failure, so that a service problem does not end the session.
+
+#### Acceptance Criteria
+
+1. WHEN the Operator runs `menu.py warm` 5 minutes before the session, THE Aurora cluster SHALL answer a query.
+2. IF a rule's attach passes 90 seconds, THEN THE Operator SHALL cut to video 2 for that rule and continue live with the next family.
+3. IF `menu.py status` fails 1 hour before the session on the network, THEN THE Operator SHALL switch to a phone hotspot, then video 2, then slides.
+4. IF the log shows nothing, THEN THE Operator SHALL rerun `log 5` once and show the refusal text, which names the policy.
+5. IF the model does something other than the planned attempt, THEN THE Operator SHALL use `call` for the refusal, or `story`.
+6. IF any output shows a long token string, THEN THE Operator SHALL stop sharing the terminal.
+7. THE rehearsal gates on Saturday evening SHALL hold: the regression set green; `menu.py status` exit 0; `story` printing three refusals; every menu rule attached in under 60 seconds in the last run; the series summary existing; both videos existing locally; `EVIDENCE.md` with no `not shown` row that the script relies on.
+
+**Current state:** not built  
+**Evidence:** attach and detach times of the latest check run are in `rulesdemo/runs/2026-11-25/checks-policy-2028.txt`; the failure table is in `design.md`.  
+**Gap:** T7 to T9 (commands), T26 (videos), T27 (rehearsal and freeze).
+
+### Requirement 34: Limits said on stage
+
+**Claim:** C4, "The databases refuse what the gateway cannot see, for the real user if identity reaches them."  
+**User Story:** As the Operator, I want each known limit said once, so that no claim is larger than its evidence.
+
+#### Acceptance Criteria
+
+1. THE script SHALL say, once each: the Dogwood history is per session and the caller supplies the session id; a caller-chosen filter is best effort; the identity in every data store is handed over by the tool layer; constraints do not read meaning (a model once refunded a different, valid order); a model can declare an action it never executed, so the proof is the row and the log; the two sum rules are triggers we wrote; the base permit silences the analysis on purpose; one person still approves.
+2. WHEN a rule depends on who the user is, THE script SHALL say "for the identity it is given".
+3. THE script SHALL contain no sentence that states a layer stops a class of request and nothing else; the layer story of the section "Claims" is used.
+
+**Current state:** built, not checked  
+**Evidence:** the limits are in `design.md` (known limits); the "different, valid order" observation is line 2 of `rulesdemo/runs/2026-11-25/db-trials-v1-prompt-told-to-report-nova-micro.jsonl` (a file marked `NOT CITABLE` for its series, kept for this one observation, see `rulesdemo/runs/2026-11-25/INDEX.md`).  
+**Gap:** the check of the script against `EVIDENCE.md`: T23, T24.
+
+### Requirement 35: Cleanup
+
+**User Story:** As the Operator, I want nothing of the demo left in the account after the session, so that no cost or test user remains.
+
+#### Acceptance Criteria
+
+1. WHEN the Operator confirms each item, THE cleanup SHALL run in this order: `menu.py off all`; the Test_Users; trace delivery of the stage Gateway; the stack. Each item needs its own ok.
+2. THE cleanup SHALL leave CloudWatch Transaction Search as found.
+3. WHEN an item is removed, THE cleanup SHALL list again and show that the item is gone; after the stack, no stack, gateway, policy engine or `rulesdemo-` Lambda of this demo remains.
+4. THE cleanup SHALL address only the resources of this demo, by the identifiers that `rulesdemo/config.py` returns.
+
+**Current state:** not built  
+**Evidence:** none yet; the destroy command is OQ-1.  
+**Gap:** T28 (Tuesday December 1, after an explicit ok per item).
+
+## Removed requirements
+
+Removed 2026-11-26: Requirement 2, Persona identity with role and customer claims. Reason: the demo has three test users (customer1, customer2, manager1) with the group claim `cognito:groups`; the old personas and custom claims were not built.
+Removed 2026-11-26: Requirement 3, Harness agent with a minimal prompt. Reason: replaced by one harness used for every arm with the system prompt passed per call (Requirements 27 and 28); the two-prompt model pre-flight was not built.
+Removed 2026-11-26: Requirement 5, Identity reaches the relational and vector data layer. Reason: the vectors live in S3 Vectors, not pgvector, and the Aurora identity is covered by Requirements 3, 13 and 14.
+Removed 2026-11-26: Requirement 6, Identity reaches the key-value data layer through IAM. Reason: replaced by Requirement 18 (table `rulesdemo-preferences`, not the old profile table).
+Removed 2026-11-26: Requirement 7, Minimal database set and decision matrix. Reason: decision D7 fixes the three data layers; no matrix is built.
+Removed 2026-11-26: Requirement 10, Natural-language authoring and attach flow. Reason: reduced to the optional spike of Requirement 30; the attach flow is the Menu of Requirement 23.
+Removed 2026-11-26: Requirement 12, Gap demonstration with identical model and prompt. Reason: replaced by the measured series of Requirement 27 (decision D2).
+Removed 2026-11-26: Requirement 13, Fallback library of six rules. Reason: replaced by the rule map R1 to R17 and Requirements 6 to 20.
+Removed 2026-11-26: Requirement 14, Printable large-font material. Reason: not in the decisions D1 to D8; the stage uses the terminal, the Menu and the script.
+Removed 2026-11-26: Requirement 17, Availability and preview flags. Reason: the capabilities are in use and deployed; open items are the questions OQ-1 to OQ-6.
+Removed 2026-11-26: Requirement 18, Reuse of the article repository. Reason: the demo code is its own and the article's number is quoted only with attribution (section "Claims").
+
+Requirements 1, 4, 8, 9, 11, 15 and 16 of the old file are rewritten in place as Requirements 1, 2, 3, 4, 6 to 12, 21, 26 and 33 above.
+
+## Open questions
+
+- **OQ-1**: What is the exact command that destroys the stack? It is not written in any repository file; the CLI help or the CDK app must be read (T28).
+- **OQ-2**: Which attribute names carry the tool name and the denying policy names in a real trace? `rulesdemo/menu.py` reads `aws.agentcore.policy.authorization_decision` and `aws.agentcore.policy.authorization_reason` only (T8).
+- **OQ-3**: Which documented API or CLI operation drafts a policy from a plain-English sentence, and does the service offer a per-policy log-only mode? Neither is named in a repository file (T16).
+- **OQ-4**: Does the Interceptor replace a model-supplied `_caller`? The code assigns the key unconditionally for a `tools/call` with a bearer token, but no check shows it (T23).
+- **OQ-5**: Is the match `like "*support_manager*"` in R2 accepted as is? Default applied: it stays and is disclosed if asked, after Paolo's read (T19).
+- **OQ-6**: Which rule answers when a refund breaks both R6 and R7? `rulesdemo/data_checks.py` section C expects R7 on an order where R6 would also refuse; the rule files do not say why (T12).
