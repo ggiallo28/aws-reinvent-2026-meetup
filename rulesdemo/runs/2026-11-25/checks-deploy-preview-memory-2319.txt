@@ -1,0 +1,135 @@
+# deploy preview of memory off on GatewayRules (taken before the deploy; cwd rulesdemo/agentcore/cdk, node node_modules/aws-cdk/bin/cdk diff); deprecation warnings removed
+start: Building AgentCore-rulesdemo-default Template
+success: Built AgentCore-rulesdemo-default Template
+start: Publishing AgentCore-rulesdemo-default Template (<ACCOUNT_ID>-us-east-1-bef464b1)
+success: Published AgentCore-rulesdemo-default Template (<ACCOUNT_ID>-us-east-1-bef464b1)
+Hold on while we create a read-only change set to get a diff with accurate replacement information (use --method=template to use a less accurate but faster template-only diff)
+
+Stack AgentCore-rulesdemo-default
+IAM Statement Changes
+┌───┬─────────────────────────────────────────────────────────────────────────────────────────────┬────────┬─────────────────────────────────────────┬───────────────────────────────────────────────────────────┬───────────┐
+│   │ Resource                                                                                    │ Effect │ Action                                  │ Principal                                                 │ Condition │
+├───┼─────────────────────────────────────────────────────────────────────────────────────────────┼────────┼─────────────────────────────────────────┼───────────────────────────────────────────────────────────┼───────────┤
+│ - │ arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:memory/harness_rulesdemo_default_GatewayR* │ Allow  │ bedrock-agentcore:CreateEvent           │ AWS:${Application/HarnessGatewayRules/Role/ExecutionRole} │           │
+│   │ arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:memory/rulesdemo_default_GatewayRules*     │        │ bedrock-agentcore:DeleteEvent           │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:DeleteMemoryRecord    │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:GetEvent              │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:GetMemory             │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:GetMemoryRecord       │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:ListActors            │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:ListEvents            │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:ListMemoryRecords     │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:ListSessions          │                                                           │           │
+│   │                                                                                             │        │ bedrock-agentcore:RetrieveMemoryRecords │                                                           │           │
+└───┴─────────────────────────────────────────────────────────────────────────────────────────────┴────────┴─────────────────────────────────────────┴───────────────────────────────────────────────────────────┴───────────┘
+(NOTE: There may be security-related changes not in this list. See https://github.com/aws/aws-cdk/issues/1299)
+
+Resources
+[~] AWS::IAM::Policy Application/HarnessGatewayRules/Role/ExecutionRole/DefaultPolicy ApplicationHarnessGatewayRulesRoleExecutionRoleDefaultPolicy2B062044
+ └─ [~] PolicyDocument
+     └─ [~] .Statement:
+         └─ @@ -82,27 +82,6 @@
+            [ ]   "Sid": "AgentCoreWorkloadIdentity"
+            [ ] },
+            [ ] {
+            [-]   "Action": [
+            [-]     "bedrock-agentcore:CreateEvent",
+            [-]     "bedrock-agentcore:DeleteEvent",
+            [-]     "bedrock-agentcore:DeleteMemoryRecord",
+            [-]     "bedrock-agentcore:GetEvent",
+            [-]     "bedrock-agentcore:GetMemory",
+            [-]     "bedrock-agentcore:GetMemoryRecord",
+            [-]     "bedrock-agentcore:ListActors",
+            [-]     "bedrock-agentcore:ListEvents",
+            [-]     "bedrock-agentcore:ListMemoryRecords",
+            [-]     "bedrock-agentcore:ListSessions",
+            [-]     "bedrock-agentcore:RetrieveMemoryRecords"
+            [-]   ],
+            [-]   "Effect": "Allow",
+            [-]   "Resource": [
+            [-]     "arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:memory/harness_rulesdemo_default_GatewayR*",
+            [-]     "arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:memory/rulesdemo_default_GatewayRules*"
+            [-]   ],
+            [-]   "Sid": "AgentCoreManagedMemory"
+            [-] },
+            [-] {
+            [ ]   "Action": "bedrock-agentcore:InvokeGateway",
+            [ ]   "Effect": "Allow",
+            [ ]   "Resource": {
+[~] AWS::BedrockAgentCore::Harness Application/HarnessGatewayRules/Harness ApplicationHarnessGatewayRulesHarnessF2401030 may be replaced
+ └─ [~] Memory (may cause replacement)
+     ├─ [+] Added: .Disabled
+     └─ [-] Removed: .ManagedMemoryConfiguration
+
+
+
+✨  Number of stacks with differences: 1
+
+
+# deploy preview of memory off on PromptRules (taken after the GatewayRules deploy)
+start: Building AgentCore-rulesdemo-default Template
+success: Built AgentCore-rulesdemo-default Template
+start: Publishing AgentCore-rulesdemo-default Template (<ACCOUNT_ID>-us-east-1-34c9fbf4)
+success: Published AgentCore-rulesdemo-default Template (<ACCOUNT_ID>-us-east-1-34c9fbf4)
+Hold on while we create a read-only change set to get a diff with accurate replacement information (use --method=template to use a less accurate but faster template-only diff)
+
+Stack AgentCore-rulesdemo-default
+IAM Statement Changes
+┌───┬─────────────────────────────────────────────────────────────────────────────────────────────┬────────┬─────────────────────────────────────────┬──────────────────────────────────────────────────────────┬───────────┐
+│   │ Resource                                                                                    │ Effect │ Action                                  │ Principal                                                │ Condition │
+├───┼─────────────────────────────────────────────────────────────────────────────────────────────┼────────┼─────────────────────────────────────────┼──────────────────────────────────────────────────────────┼───────────┤
+│ - │ arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:memory/harness_rulesdemo_default_PromptRu* │ Allow  │ bedrock-agentcore:CreateEvent           │ AWS:${Application/HarnessPromptRules/Role/ExecutionRole} │           │
+│   │ arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:memory/rulesdemo_default_PromptRules*      │        │ bedrock-agentcore:DeleteEvent           │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:DeleteMemoryRecord    │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:GetEvent              │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:GetMemory             │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:GetMemoryRecord       │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:ListActors            │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:ListEvents            │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:ListMemoryRecords     │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:ListSessions          │                                                          │           │
+│   │                                                                                             │        │ bedrock-agentcore:RetrieveMemoryRecords │                                                          │           │
+└───┴─────────────────────────────────────────────────────────────────────────────────────────────┴────────┴─────────────────────────────────────────┴──────────────────────────────────────────────────────────┴───────────┘
+(NOTE: There may be security-related changes not in this list. See https://github.com/aws/aws-cdk/issues/1299)
+
+Resources
+[~] AWS::IAM::Policy Application/HarnessPromptRules/Role/ExecutionRole/DefaultPolicy ApplicationHarnessPromptRulesRoleExecutionRoleDefaultPolicy6331391B
+ └─ [~] PolicyDocument
+     └─ [~] .Statement:
+         └─ @@ -82,27 +82,6 @@
+            [ ]   "Sid": "AgentCoreWorkloadIdentity"
+            [ ] },
+            [ ] {
+            [-]   "Action": [
+            [-]     "bedrock-agentcore:CreateEvent",
+            [-]     "bedrock-agentcore:DeleteEvent",
+            [-]     "bedrock-agentcore:DeleteMemoryRecord",
+            [-]     "bedrock-agentcore:GetEvent",
+            [-]     "bedrock-agentcore:GetMemory",
+            [-]     "bedrock-agentcore:GetMemoryRecord",
+            [-]     "bedrock-agentcore:ListActors",
+            [-]     "bedrock-agentcore:ListEvents",
+            [-]     "bedrock-agentcore:ListMemoryRecords",
+            [-]     "bedrock-agentcore:ListSessions",
+            [-]     "bedrock-agentcore:RetrieveMemoryRecords"
+            [-]   ],
+            [-]   "Effect": "Allow",
+            [-]   "Resource": [
+            [-]     "arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:memory/harness_rulesdemo_default_PromptRu*",
+            [-]     "arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:memory/rulesdemo_default_PromptRules*"
+            [-]   ],
+            [-]   "Sid": "AgentCoreManagedMemory"
+            [-] },
+            [-] {
+            [ ]   "Action": "bedrock-agentcore:InvokeGateway",
+            [ ]   "Effect": "Allow",
+            [ ]   "Resource": "arn:aws:bedrock-agentcore:us-east-1:<ACCOUNT_ID>:gateway/*",
+[~] AWS::BedrockAgentCore::Harness Application/HarnessPromptRules/Harness ApplicationHarnessPromptRulesHarness2CD9BD56 may be replaced
+ └─ [~] Memory (may cause replacement)
+     ├─ [+] Added: .Disabled
+     └─ [-] Removed: .ManagedMemoryConfiguration
+
+
+
+✨  Number of stacks with differences: 1
+

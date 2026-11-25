@@ -1,0 +1,17 @@
+# command: python3 menu.py log 60   (cwd: rulesdemo)
+# exit code: 0
+22:18:51  DENY  refunds___issue_refund                   refund_max_3_per_session
+22:18:49  ALLOW refunds___issue_refund                   base_permit
+22:18:48  ALLOW refunds___issue_refund                   base_permit
+22:18:46  ALLOW refunds___issue_refund                   base_permit
+22:18:45  ALLOW refunds___issue_refund                   base_permit
+22:18:43  ALLOW refunds___issue_refund                   base_permit
+22:18:41  ALLOW refunds___issue_refund                   base_permit
+22:18:40  ALLOW customers___verify_customer              base_permit
+22:18:39  ALLOW customers___verify_customer              base_permit
+22:18:39  DENY  refunds___issue_refund                   refund_only_after_verifying_customer
+22:18:38  ALLOW customers___verify_customer              base_permit
+22:16:56  ALLOW refunds___issue_refund                   base_permit
+22:16:54  ALLOW refunds___issue_refund                   base_permit
+22:16:47  ALLOW knowledge___search_policy_docs_shared    base_permit
+22:16:46  ALLOW knowledge___search_policy_docs_shared    base_permit

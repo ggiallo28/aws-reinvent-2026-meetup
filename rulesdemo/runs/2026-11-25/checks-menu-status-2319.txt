@@ -1,0 +1,10 @@
+# command: python3 menu.py status   (cwd: rulesdemo)
+# exit code: 0
+ok    account reachable, and it is the demo account
+ok    policy engine mode on the gateway: ENFORCE
+ok    attached policies: base_permit
+ok    tool Lambda: DB_PROFILE=constrained REJECTION_MODE=instructive
+ok    Aurora awake
+ok    token obtained for customer1, customer2, manager1
+ok    a decision in the log of the last 60 minutes after a probe call (latest 22:19:17 ALLOW -)
+status: stage-ready

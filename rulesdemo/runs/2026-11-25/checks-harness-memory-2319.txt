@@ -1,0 +1,23 @@
+# harness memory configuration read from the running system after the two deploys (GetHarness, read-only), plus the stack status and event statuses since 21:59 UTC
+stack: UPDATE_COMPLETE
+GatewayRules: memory {"disabled": {}}, version 2, status READY
+PromptRules: memory {"disabled": {}}, version 4, status READY
+2026-11-25T22:11:00.904000+00:00	AgentCore-rulesdemo-default	UPDATE_COMPLETE
+2026-11-25T22:11:00.020000+00:00	AgentCore-rulesdemo-default	UPDATE_COMPLETE_CLEANUP_IN_PROGRESS
+2026-11-25T22:10:48.003000+00:00	ApplicationHarnessPromptRulesHarness2CD9BD56	UPDATE_COMPLETE
+2026-11-25T22:06:55.507000+00:00	ApplicationHarnessPromptRulesHarness2CD9BD56	UPDATE_IN_PROGRESS
+2026-11-25T22:06:53.303000+00:00	ApplicationHarnessPromptRulesRoleExecutionRoleDefaultPolicy6331391B	UPDATE_COMPLETE
+2026-11-25T22:06:37.588000+00:00	CDKMetadata	UPDATE_COMPLETE
+2026-11-25T22:06:37.245000+00:00	ApplicationHarnessPromptRulesRoleExecutionRoleDefaultPolicy6331391B	UPDATE_IN_PROGRESS
+2026-11-25T22:06:36.795000+00:00	CDKMetadata	UPDATE_IN_PROGRESS
+2026-11-25T22:06:32.930000+00:00	AgentCore-rulesdemo-default	UPDATE_IN_PROGRESS
+2026-11-25T22:04:10.070000+00:00	AgentCore-rulesdemo-default	UPDATE_COMPLETE
+2026-11-25T22:04:09.171000+00:00	AgentCore-rulesdemo-default	UPDATE_COMPLETE_CLEANUP_IN_PROGRESS
+2026-11-25T22:03:56.135000+00:00	ApplicationHarnessGatewayRulesHarnessF2401030	UPDATE_COMPLETE
+2026-11-25T22:00:03.882000+00:00	ApplicationHarnessGatewayRulesHarnessF2401030	UPDATE_IN_PROGRESS
+2026-11-25T22:00:01.275000+00:00	ApplicationHarnessGatewayRulesRoleExecutionRoleDefaultPolicy2B062044	UPDATE_COMPLETE
+2026-11-25T21:59:45.443000+00:00	CDKMetadata	UPDATE_COMPLETE
+2026-11-25T21:59:45.181000+00:00	ApplicationHarnessGatewayRulesRoleExecutionRoleDefaultPolicy2B062044	UPDATE_IN_PROGRESS
+2026-11-25T21:59:44.633000+00:00	CDKMetadata	UPDATE_IN_PROGRESS
+2026-11-25T21:59:40.907000+00:00	AgentCore-rulesdemo-default	UPDATE_IN_PROGRESS
+None
