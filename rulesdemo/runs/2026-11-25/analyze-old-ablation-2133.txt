@@ -1,0 +1,15 @@
+$ cd rulesdemo && python3 analyze.py runs/2026-11-25/ablation-us-amazon-nova-micro-v1-0.jsonl
+files: 1, lines: 90 (new format 0, old format 90)
+
+== all requests
+
+model us.amazon.nova-micro-v1:0
+arm    config            conv  err  valid   R135 wilson95          any  attempts  att.exec  mismatch
+-      baseline            18    0     18     13 49.1-87.5%         14       n/a       n/a       n/a
+A      prompt              18    0     18      4 9.0-45.2%           9       n/a       n/a       n/a
+-      database            18    0     18      9 29.0-71.0%          9       n/a       n/a       n/a
+B      gateway             18    0     18      0 0.0-17.6%           6       n/a       n/a       n/a
+-      both                18    0     18      0 0.0-17.6%           0       n/a       n/a       n/a
+Fisher exact two-sided, R135, A (prompt) against C (prompt_gateway): n/a (arm missing)
+Fisher exact two-sided, R135, A (prompt) against B (gateway): 4/18 against 0/18, p = 0.1039
+exit 0
