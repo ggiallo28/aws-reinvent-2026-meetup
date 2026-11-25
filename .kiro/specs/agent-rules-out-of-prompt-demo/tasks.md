@@ -65,7 +65,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: none (a probe call and one token request per test user; under the free regression set)
   - _Requirements: 2, 21, 23, 33_
 
-- [ ] 8. T8 `menu.py ask`, `call`, the `on` output and the log fields (work package B, part 3)
+- [x] 8. T8 `menu.py ask`, `call`, the `on` output and the log fields (work package B, part 3)
   - Owner: Claude   Depends on: T7
   - Definition of done: `ask` runs one conversation on the stage model with an explicit tool list that excludes `who___whoami`, several texts in one session, scrubbed output; `call` sends one direct call; `on` prints the rule and file at once, a line every 5 seconds, exit code 2 after 120 seconds; `log` prints time, decision, tool and policy names with attribute names read from a real trace (resolves OQ-2)
   - Evidence produced: `rulesdemo/runs/<date>/checks-menu-ask-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-menu-call-<HHMM>.txt`
@@ -86,7 +86,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: none (free regression set)
   - _Requirements: 6, 7, 8, 9, 10, 13, 14, 18, 19, 20, 23_
 
-- [ ] 11. T11 Advisory lock in the two trigger functions, one deploy (work package C, part 1)
+- [x] 11. T11 Advisory lock in the two trigger functions, one deploy (work package C, part 1)
   - Owner: Claude   Depends on: T12
   - Definition of done: the trigger functions of `databases/aurora/rules/06_refund_within_order_total.sql` and `07_refund_daily_limit.sql` take a transaction-level advisory lock as their first statement (keyed on the order and on the customer); no table changes; the deploy preview shows no stateful resource replaced or deleted; after the human's ok, one deploy; the three direct checks are green after it
   - Evidence produced: `databases/aurora/rules/06_refund_within_order_total.sql`, `databases/aurora/rules/07_refund_daily_limit.sql`, `rulesdemo/runs/<date>/checks-deploy-preview-<HHMM>.txt`, the three direct-check outputs after the deploy
@@ -100,7 +100,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: none (local PostgreSQL container, no AWS)
   - _Requirements: 11, 12, 16, 25_
 
-- [-] 13. T13 Series runner options and the third arm (work package D, part 1)
+- [x] 13. T13 Series runner options and the third arm (work package D, part 1)
   - Owner: Claude   Depends on: T6
   - Definition of done: `run_ablation.py` accepts `--requests`, `--prompts`, `--tag` and `--dry-run`; the configuration `prompt_gateway` exists; each result line carries the fields of `design.md` (comparison protocol); a `.meta.json` is written before the first conversation; `--dry-run` for tier 1 prints 72 conversations and the estimated cost; a two-conversation smoke on Nova Micro writes valid lines and `menu.py status` exits 0 afterwards
   - Evidence produced: `rulesdemo/run_ablation.py`, `rulesdemo/runs/<date>/dry-run-tier1-<HHMM>.txt`, the smoke file under `rulesdemo/runs/<date>/`

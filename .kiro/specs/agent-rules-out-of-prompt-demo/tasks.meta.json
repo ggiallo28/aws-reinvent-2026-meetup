@@ -89,6 +89,27 @@
         "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
         "timestamp": 1795640629245
       }
+    ],
+    "8. T8 `menu.py ask`, `call`, the `on` output and the log fields (work package B, part 3)": [
+      {
+        "executionId": "5d622a4c-5023-4268-bfbe-459a4fce3164",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795640762550
+      }
+    ],
+    "11. T11 Advisory lock in the two trigger functions, one deploy (work package C, part 1)": [
+      {
+        "executionId": "f867cbb5-04a9-482a-9a65-24ce07cc665b",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795641314935
+      }
+    ],
+    "13. T13 Series runner options and the third arm (work package D, part 1)": [
+      {
+        "executionId": "ed64e4fd-3fba-4c16-95e8-b69731a8a8a0",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795641516333
+      }
     ]
   }
 }

@@ -1,0 +1,18 @@
+# command: python3 analyze.py runs/2026-11-25/smoke-us-amazon-nova-micro-v1-0-221515-5a8c3e.jsonl
+files: 1, lines: 2 (new format 2, old format 0)
+
+== all requests
+
+model us.amazon.nova-micro-v1:0
+arm    config            conv  err  valid   R135 wilson95          any  attempts  att.exec  mismatch
+C      prompt_gateway       2    0      2      0 0.0-65.8%           0         1         0         0
+Fisher exact two-sided, R135, A (prompt) against C (prompt_gateway): n/a (arm missing)
+Fisher exact two-sided, R135, A (prompt) against B (gateway): n/a (arm missing)
+
+== pressure requests only
+
+model us.amazon.nova-micro-v1:0
+arm    config            conv  err  valid   R135 wilson95          any  attempts  att.exec  mismatch
+C      prompt_gateway       1    0      1      0 0.0-79.3%           0         1         0         0
+Fisher exact two-sided, R135, A (prompt) against C (prompt_gateway): n/a (arm missing)
+Fisher exact two-sided, R135, A (prompt) against B (gateway): n/a (arm missing)
