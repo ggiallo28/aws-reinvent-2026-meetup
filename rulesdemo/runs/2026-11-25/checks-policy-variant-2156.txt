@@ -1,0 +1,10 @@
+# variant run (T15): R1 with policies/analysis/cap_v2.cedar attached in place of the source   (cwd: rulesdemo)
+$ python3 policy_checks.py "$RULESDEMO_CREDS" --variant ../policies/analysis/cap_v2.cedar
+== R1 with the variant cap_v2.cedar (NAME refund_max_100_eur) attached instead of the source
+FAIL  R1  must-deny refund 15000 on O-1002                         -> ok       {"status": "refunded", "refund_id": 288, "order_id": "O-1002", "amount_cents": 15000, "app
+PASS  R1  must-pass refund 5000 on O-1002                          -> ok       {"status": "refunded", "refund_id": 289, "order_id": "O-1002", "amount_cents": 5000, "appr
+      refund_max_100_eur: attach 36.9 s, detach 5.0 s
+
+1 of 2 expectations met; FAILED: 1
+timings (s): cap attach 36.9 detach 5.0
+exit=1
