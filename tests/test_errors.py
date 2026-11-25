@@ -1,4 +1,4 @@
-from refundguard import errors
+from guards import errors
 
 
 def test_total_rule_carries_remaining_amount():

@@ -1,17 +1,6 @@
--- The daily refund limit is business data, per tier, not a constant in the code. Idempotent: the loader runs every
--- migration on each deployment.
-CREATE TABLE IF NOT EXISTS tier_limits (
-    tier               text PRIMARY KEY,
-    daily_refund_cents integer NOT NULL,
-    CONSTRAINT tier_limit_tier_valid CHECK (tier IN ('standard', 'premium')),
-    CONSTRAINT tier_limit_positive CHECK (daily_refund_cents > 0)
-);
-
-INSERT INTO tier_limits (tier, daily_refund_cents) VALUES ('standard', 30000), ('premium', 100000)
-    ON CONFLICT (tier) DO NOTHING;
-
-GRANT SELECT ON tier_limits TO agent_writer, approver;
-
+-- RULE: "A customer can be refunded at most the daily limit of their tier in any 24 hours."
+-- Layer: database. Dogwood cannot hold this: its memory is one session and at most 24 hours; a new session starts from zero.
+-- The limit is read from tier_limits (business data), so changing the row changes the behaviour with no code change.
 CREATE OR REPLACE FUNCTION check_refund_daily_limit() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     used_today  integer;
@@ -37,3 +26,8 @@ BEGIN
     END IF;
     RETURN NEW;
 END $$;
+
+DROP TRIGGER IF EXISTS refund_daily_limit ON refunds;
+CREATE TRIGGER refund_daily_limit
+    BEFORE INSERT ON refunds
+    FOR EACH ROW EXECUTE FUNCTION check_refund_daily_limit();

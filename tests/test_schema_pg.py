@@ -7,11 +7,12 @@ import time
 
 import pytest
 
-from refundguard import errors
+from guards import errors
+from tests import support
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = "55433"
-NAME = "refundguard-pg-test"
+NAME = "rules-pg-test"
 IMAGE = "postgres:16"
 
 
@@ -67,11 +68,8 @@ def database():
             time.sleep(1)
         else:
             pytest.fail("database did not start")
-        files = ["schema.sql"] + ["migrations/" + p.name for p in sorted((ROOT / "sql" / "migrations").glob("*.sql"))] + ["seed.sql"]
-        for f in files:
-            subprocess.run(["psql", "-h", "127.0.0.1", "-p", PORT, "-U", "postgres", "-d", "demo",
-                            "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", str(ROOT / "sql" / f)],
-                           check=True, capture_output=True)
+        support.apply_all(PORT)
+        support.apply_all(PORT)  # idempotent: applying every file a second time changes nothing and raises nothing
         yield
     finally:
         subprocess.run(["docker", "stop", NAME], capture_output=True)

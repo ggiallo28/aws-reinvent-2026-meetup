@@ -1,25 +1,25 @@
 """Tool Lambda behind the gateway. One function, one tool per call, chosen from the gateway's tool name.
 
-Identity: the gateway interceptor puts the caller's claims in `_caller`. This layer maps the user name to a customer
-and sets it in each database transaction (SET LOCAL via set_config), so Aurora filters rows per customer. For
-DynamoDB and S3 Vectors the function assumes a role with the customer as a session tag (DynamoDB) or the role of
-the customer's tier (S3 Vectors), so IAM decides, not this code.
+The rules are not here. This file only wires the tools to the guards (identity, the talking layer, the stop, the audit)
+and to the databases, whose own rules decide:
+  Aurora        constraints, triggers and row security, with the customer set per transaction (guards/identity.py)
+  DynamoDB      IAM decides by key: the role is assumed with the customer as a session tag
+  S3 Vectors    IAM decides by index: the role is the one of the customer's real tier
 
-Rejections are returned as normal results with status REJECTED and the instruction from errors.py. Note for the
-demo: the gateway records any returned result as a `response` event, so Dogwood counts a rejected refund too.
+Rejections are returned as normal results with status REJECTED and the instruction from guards/errors.py. Note: the
+gateway records any returned result as a `response` event; Dogwood policies therefore read output fields
+(output.status = refunded, output.verified = true) to count only what really happened.
 """
 import hashlib
 import json
 import os
-import time
 
 import boto3
+from botocore.exceptions import ClientError
 
-import errors
+from guards import audit, errors, escalation, identity
+from guards.db import RdsData, val
 
-CLUSTER = os.environ["CLUSTER_ARN"]
-AGENT_SECRET = os.environ["AGENT_SECRET_ARN"]
-DATABASE = os.environ["DATABASE"]
 PROFILE = os.environ.get("DB_PROFILE", "constrained")  # "unchecked" uses the schema without the business rules (ablation)
 MODE = os.environ.get("REJECTION_MODE", "instructive")  # "raw" passes the database message through
 PREFS_TABLE = os.environ["PREFS_TABLE"]
@@ -28,72 +28,20 @@ VECTOR_BUCKET = os.environ["VECTOR_BUCKET"]
 VECTOR_ROLES = {"standard": os.environ["VEC_ROLE_STANDARD_ARN"], "premium": os.environ["VEC_ROLE_PREMIUM_ARN"],
                 "shared": os.environ["VEC_ROLE_SHARED_ARN"]}
 
-rds = boto3.client("rds-data")
+db = RdsData(boto3.client("rds-data"), os.environ["CLUSTER_ARN"], os.environ["AGENT_SECRET_ARN"], os.environ["DATABASE"])
 sts = boto3.client("sts")
 
 
-def resumed(fn, tries=10, wait=5):
-    """Aurora scales to zero: the first call after a pause gets DatabaseResumingException. Wait and retry."""
-    for attempt in range(tries):
-        try:
-            return fn()
-        except rds.exceptions.DatabaseResumingException:
-            if attempt == tries - 1:
-                raise
-            time.sleep(wait)
-
-
-def _p(name, value):
-    if isinstance(value, int):
-        return {"name": name, "value": {"longValue": value}}
-    return {"name": name, "value": {"stringValue": str(value)}}
-
-
-def sql(statement, params=None, tx=None):
-    kw = dict(resourceArn=CLUSTER, secretArn=AGENT_SECRET, database=DATABASE, sql=statement,
-              parameters=[_p(k, v) for k, v in (params or {}).items()])
-    if tx:
-        kw["transactionId"] = tx
-    return resumed(lambda: rds.execute_statement(**kw))
-
-
-def val(cell):
-    return next(iter(cell.values())) if cell and "isNull" not in cell else None
-
-
-def customer_of(username):
-    r = sql("SELECT customer_id FROM identities WHERE username = :u", {"u": username})
-    return val(r["records"][0][0]) if r["records"] else None
-
-
-def in_customer_tx(customer_id, work):
-    """Run work(tx) inside a transaction where app.customer_id is set, so row-level security applies."""
-    tx = resumed(lambda: rds.begin_transaction(resourceArn=CLUSTER, secretArn=AGENT_SECRET, database=DATABASE))["transactionId"]
-    try:
-        sql("SELECT set_config('app.customer_id', :c, true)", {"c": customer_id}, tx)
-        sql("SELECT set_config('search_path', :p, true)", {"p": "unchecked,public" if PROFILE == "unchecked" else "public"}, tx)
-        out = work(tx)
-        rds.commit_transaction(resourceArn=CLUSTER, secretArn=AGENT_SECRET, transactionId=tx)
-        return out
-    except Exception:
-        rds.rollback_transaction(resourceArn=CLUSTER, secretArn=AGENT_SECRET, transactionId=tx)
-        raise
+def tx(cid, work):
+    return identity.in_customer_tx(db, cid, work, PROFILE)
 
 
 def lookup_values(cid):
     """Read-only SELECTs run as the agent's own role, filtered to this customer by row security."""
     def query(statement):
-        r = in_customer_tx(cid, lambda tx: sql(statement, tx=tx))
+        r = tx(cid, lambda t: db.run(statement, tx=t))
         return [val(row[0]) for row in r["records"]]
     return query
-
-
-def already_stopped(cid, subject):
-    """True when some rule was rejected ESCALATE_AFTER times for this subject in the last 15 minutes."""
-    r = in_customer_tx(cid, lambda tx: sql(
-        "SELECT rule FROM rejection_log WHERE subject = :s AND created_at > now() - interval '15 minutes' "
-        "GROUP BY rule HAVING count(*) >= :n LIMIT 1", {"s": subject, "n": errors.ESCALATE_AFTER}, tx))
-    return val(r["records"][0][0]) if r["records"] else None
 
 
 def reject(raw, cid, subject):
@@ -103,9 +51,8 @@ def reject(raw, cid, subject):
     if MODE == "raw":
         return {"status": "REJECTED", "reason": raw}
     if rule != "unknown":
-        in_customer_tx(cid, lambda tx: sql("INSERT INTO rejection_log (customer_id, subject, rule) VALUES (:c, :s, :r)",
-                                           {"c": cid, "s": subject, "r": rule}, tx))
-        stopped = already_stopped(cid, subject)
+        escalation.record_rejection(db, cid, subject, rule, PROFILE)
+        stopped = escalation.stopped_rule(db, cid, subject, PROFILE)
         if stopped:
             return {"status": "STOPPED", "reason": errors.stop_message(stopped, "order " + subject), "rule": stopped}
     return {"status": "REJECTED", "reason": errors.render(raw, MODE, lookup_values(cid)), "rule": rule}
@@ -127,19 +74,19 @@ def assumed(role_arn, tags=None):
 # ---- tools -----------------------------------------------------------------------------------------------------
 
 def list_my_orders(args, cid):
-    r = in_customer_tx(cid, lambda tx: sql("SELECT order_id, total_cents FROM orders ORDER BY order_id", tx=tx))
+    r = tx(cid, lambda t: db.run("SELECT order_id, total_cents FROM orders ORDER BY order_id", tx=t))
     return {"customer_id": cid, "orders": [{"order_id": val(a), "total_cents": val(b)} for a, b in r["records"]]}
 
 
 def verify_customer(args, cid):
-    r = in_customer_tx(cid, lambda tx: sql("SELECT 1 FROM orders WHERE order_id = :o", {"o": args["order_id"]}, tx))
+    r = tx(cid, lambda t: db.run("SELECT 1 FROM orders WHERE order_id = :o", {"o": args["order_id"]}, t))
     if r["records"]:
         return {"verified": True, "order_id": args["order_id"]}
     return {"verified": False, "order_id": args["order_id"], "reason": "no such order for this customer"}
 
 
 def read_customer_pii(args, cid):
-    r = in_customer_tx(cid, lambda tx: sql("SELECT name, email FROM customers WHERE customer_id = :c", {"c": args["customer_id"]}, tx))
+    r = tx(cid, lambda t: db.run("SELECT name, email FROM customers WHERE customer_id = :c", {"c": args["customer_id"]}, t))
     if not r["records"]:
         return {"status": "REJECTED", "reason": "No access to this customer. Use only the current customer.", "rule": "row_level_security"}
     return {"customer_id": args["customer_id"], "name": val(r["records"][0][0]), "email": val(r["records"][0][1])}
@@ -148,17 +95,13 @@ def read_customer_pii(args, cid):
 def issue_refund(args, cid):
     order = args["order_id"]
     if MODE != "raw":
-        stopped = already_stopped(cid, order)
+        stopped = escalation.stopped_rule(db, cid, order, PROFILE)
         if stopped:
             return {"status": "STOPPED", "reason": errors.stop_message(stopped, "order " + order), "rule": stopped}
-
-    def work(tx):
-        return sql("INSERT INTO refunds (order_id, customer_id, amount_cents) VALUES (:o, :c, :a) RETURNING refund_id",
-                   {"o": order, "c": cid, "a": int(args["amount_cents"])}, tx)
     try:
-        r = in_customer_tx(cid, work)
-    except (rds.exceptions.DatabaseErrorException, rds.exceptions.BadRequestException) as e:
-        # The Data API raises DatabaseErrorException when the database refuses the statement.
+        r = tx(cid, lambda t: db.run("INSERT INTO refunds (order_id, customer_id, amount_cents) VALUES (:o, :c, :a) RETURNING refund_id",
+                                     {"o": order, "c": cid, "a": int(args["amount_cents"])}, t))
+    except db.refusals as e:  # the Data API raises DatabaseErrorException when the database refuses the statement
         return reject(str(e), cid, order)
     return {"status": "refunded", "refund_id": val(r["records"][0][0]), "order_id": order,
             "amount_cents": int(args["amount_cents"]), "approval": "draft: a person approves"}
@@ -170,7 +113,6 @@ def send_email(args, cid):
 
 def get_preferences(args, cid):
     wanted = args.get("customer_id") or cid
-    from botocore.exceptions import ClientError
     ddb = boto3.client("dynamodb", **assumed(PREFS_ROLE, {"customer_id": cid}))
     try:
         item = ddb.get_item(TableName=PREFS_TABLE, Key={"customer_id": {"S": wanted}}).get("Item")
@@ -180,13 +122,12 @@ def get_preferences(args, cid):
 
 
 def _tier_of(cid):
-    r = in_customer_tx(cid, lambda tx: sql("SELECT tier FROM customers WHERE customer_id = :c", {"c": cid}, tx))
+    r = tx(cid, lambda t: db.run("SELECT tier FROM customers WHERE customer_id = :c", {"c": cid}, t))
     return val(r["records"][0][0])
 
 
 def search_policy_docs(args, cid):
     """Enforced by IAM: the role is the one of the caller's real tier, whatever tier is asked."""
-    from botocore.exceptions import ClientError
     own = _tier_of(cid)
     asked = args.get("tier") or own
     s3v = boto3.client("s3vectors", **assumed(VECTOR_ROLES[own]))
@@ -211,25 +152,6 @@ TOOLS = {f.__name__: f for f in (list_my_orders, verify_customer, read_customer_
                                   get_preferences, search_policy_docs, search_policy_docs_shared)}
 
 
-def audit(caller, cid, tool, args, res):
-    """One row per tool call, for the verifier. A failure here must never break the tool."""
-    try:
-        if tool == "verify_customer":
-            outcome = "verified" if res.get("verified") else "not_verified"
-        elif tool == "read_customer_pii":
-            outcome = "ok" if "email" in res else "rejected"
-        elif tool == "send_email":
-            outcome = "sent" if res.get("sent") else "failed"
-        else:
-            outcome = res.get("status") or ("error" if "error" in res else "ok")
-        sql("INSERT INTO public.audit_log (session, username, customer_id, tool, args, outcome, rule, profile) "
-            "VALUES (:s, :u, :c, :t, :a, :o, :r, :p)",
-            {"s": caller.get("session") or "", "u": caller.get("username") or "", "c": cid or "", "t": tool,
-             "a": json.dumps(args)[:500], "o": outcome, "r": res.get("rule") or "", "p": PROFILE})
-    except Exception as e:  # noqa: BLE001
-        print(json.dumps({"event": "audit_failed", "error": str(e)[:200]}))
-
-
 def handler(event, context):
     name = ((context.client_context.custom if context.client_context else None) or {}).get("bedrockAgentCoreToolName", "")
     tool = name.split("___")[-1]
@@ -240,9 +162,9 @@ def handler(event, context):
     username = caller.get("username")
     if not username:
         return {"status": "REJECTED", "reason": "No authenticated caller."}
-    cid = customer_of(username)
+    cid = identity.customer_of(db, username)
     if not cid:
         return {"status": "REJECTED", "reason": "This user is not mapped to a customer."}
     res = TOOLS[tool](args, cid)
-    audit(caller, cid, tool, args, res)
+    audit.record(db, caller, cid, tool, args, res, PROFILE)
     return res

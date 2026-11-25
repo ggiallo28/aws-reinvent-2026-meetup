@@ -30,21 +30,25 @@ export class DataLayer extends Construct {
     const rulesdemo = path.resolve(__dirname, '..', '..', '..', '..');
     const repo = path.resolve(rulesdemo, '..');
 
-    // Stage the SQL and the classifier next to the Lambda code, so there is one source of truth for each.
+    // Stage the Aurora files and the guards next to the Lambda code, so each has one source of truth in the repository.
     const loaderDir = path.join(rulesdemo, 'lambdas', 'schema_loader');
     const toolsDir = path.join(rulesdemo, 'lambdas', 'tools');
-    fs.mkdirSync(path.join(loaderDir, 'sql'), { recursive: true });
-    for (const f of ['schema.sql', 'seed.sql']) fs.copyFileSync(path.join(repo, 'sql', f), path.join(loaderDir, 'sql', f));
-    fs.mkdirSync(path.join(loaderDir, 'sql', 'migrations'), { recursive: true });
-    const migrationFiles = fs.readdirSync(path.join(repo, 'sql', 'migrations')).filter((f) => f.endsWith('.sql')).sort();
-    for (const f of migrationFiles) fs.copyFileSync(path.join(repo, 'sql', 'migrations', f), path.join(loaderDir, 'sql', 'migrations', f));
-    fs.copyFileSync(path.join(repo, 'refundguard', 'errors.py'), path.join(toolsDir, 'errors.py'));
-    const sqlHash = crypto
-      .createHash('sha256')
-      .update(fs.readFileSync(path.join(loaderDir, 'sql', 'schema.sql')))
-      .update(fs.readFileSync(path.join(loaderDir, 'sql', 'seed.sql')))
-      .update(migrationFiles.map((f) => fs.readFileSync(path.join(loaderDir, 'sql', 'migrations', f), 'utf8')).join('\n'))
-      .digest('hex');
+    const auroraSrc = path.join(repo, 'databases', 'aurora');
+    fs.rmSync(path.join(loaderDir, 'aurora'), { recursive: true, force: true });
+    fs.rmSync(path.join(toolsDir, 'guards'), { recursive: true, force: true });
+    fs.cpSync(auroraSrc, path.join(loaderDir, 'aurora'), { recursive: true });
+    fs.cpSync(path.join(repo, 'guards'), path.join(toolsDir, 'guards'), { recursive: true, filter: (s) => !s.includes('__pycache__') });
+    const hashAll = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? hashAll(path.join(dir, e.name)) : e.name.endsWith('.pyc') ? [] : [fs.readFileSync(path.join(dir, e.name), 'utf8')]);
+    const sqlHash = crypto.createHash('sha256').update(hashAll(auroraSrc).join('\n')).digest('hex');
+
+    // The IAM rules of the other databases are files in the repository; the stack reads them (placeholders: {{TABLE_ARN}}, {{INDEX_ARN}}).
+    const iamPolicy = (file: string, replacements: Record<string, string>) => {
+      let text = fs.readFileSync(path.join(repo, 'databases', file), 'utf8');
+      for (const [k, v] of Object.entries(replacements)) text = text.split(k).join(v);
+      return iam.PolicyDocument.fromJson(JSON.parse(text));
+    };
 
     // ---- Aurora ----------------------------------------------------------------------------------------------
     const vpc = new ec2.Vpc(this, 'Vpc', {
@@ -115,17 +119,15 @@ export class DataLayer extends Construct {
 
     // DynamoDB: only the item whose key equals the customer carried in the session tag.
     const prefsRole = new iam.Role(this, 'PreferencesRole', { assumedBy: trust.withSessionTags() });
-    prefsRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ['dynamodb:GetItem'],
-        resources: [table.tableArn],
-        conditions: { 'ForAllValues:StringEquals': { 'dynamodb:LeadingKeys': ['${aws:PrincipalTag/customer_id}'] } },
-      }),
-    );
+    prefsRole.attachInlinePolicy(new iam.Policy(this, 'PreferencesByCustomer', {
+      document: iamPolicy('dynamodb/preferences-by-customer.policy.json', { '{{TABLE_ARN}}': table.tableArn }),
+    }));
     // S3 Vectors: one role per index, so a standard customer cannot read the premium index whatever the code asks.
     const vectorRole = (name: string, idx: s3vectors.CfnIndex) => {
       const r = new iam.Role(this, name, { assumedBy: trust });
-      r.addToPolicy(new iam.PolicyStatement({ actions: ['s3vectors:QueryVectors', 's3vectors:GetVectors'], resources: [idx.attrIndexArn] }));
+      r.attachInlinePolicy(new iam.Policy(this, name + 'Policy', {
+        document: iamPolicy('s3vectors/index-read.policy.json', { '{{INDEX_ARN}}': idx.attrIndexArn }),
+      }));
       return r;
     };
     const vecStandard = vectorRole('VectorsStandardRole', idxStandard);

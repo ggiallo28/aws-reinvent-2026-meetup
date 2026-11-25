@@ -26,8 +26,8 @@ _*/
 # Generated or local files of the demo
 dist/
 .pytest_cache/
-rulesdemo/lambdas/schema_loader/sql/
-rulesdemo/lambdas/tools/errors.py
+rulesdemo/lambdas/schema_loader/aurora/
+rulesdemo/lambdas/tools/guards/
 rulesdemo/infra-inventory.json
 
 # AgentCore CLI state of this account (ids, ARNs of the deployed resources)

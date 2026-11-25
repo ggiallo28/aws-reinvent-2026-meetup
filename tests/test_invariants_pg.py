@@ -7,10 +7,10 @@ import time
 
 import pytest
 
-from refundguard import invariants
+from tests import invariants, support
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PORT, NAME, IMAGE = "55435", "refundguard-inv-test", "postgres:16"
+PORT, NAME, IMAGE = "55435", "rules-inv-test", "postgres:16"
 
 
 def _ready():
@@ -50,11 +50,7 @@ def database():
                               capture_output=True).returncode == 0:
                 break
             time.sleep(1)
-        # the daily limit needs migration 002; migration 003 copies the demo rows, so it runs after the seed
-        order = ["schema.sql", "migrations/002_tier_limits.sql", "seed.sql", "migrations/003_audit_and_unchecked.sql"]
-        for f in order:
-            subprocess.run(["psql", "-h", "127.0.0.1", "-p", PORT, "-U", "postgres", "-d", "demo", "-X", "-q", "-v", "ON_ERROR_STOP=1",
-                            "-f", str(ROOT / "sql" / f)], check=True, capture_output=True)
+        support.apply_all(PORT)
         yield
     finally:
         subprocess.run(["docker", "stop", NAME], capture_output=True)

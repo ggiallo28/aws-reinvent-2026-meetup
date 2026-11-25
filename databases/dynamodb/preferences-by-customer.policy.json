@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadOnlyTheItemOfTheCustomerInTheSessionTag",
+      "Effect": "Allow",
+      "Action": "dynamodb:GetItem",
+      "Resource": "{{TABLE_ARN}}",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "dynamodb:LeadingKeys": ["${aws:PrincipalTag/customer_id}"]
+        }
+      }
+    }
+  ]
+}
