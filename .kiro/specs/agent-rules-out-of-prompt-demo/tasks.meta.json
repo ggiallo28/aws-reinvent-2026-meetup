@@ -110,6 +110,13 @@
         "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
         "timestamp": 1795641516333
       }
+    ],
+    "16. T16 Natural-language authoring spike (work package F, optional, off by default)": [
+      {
+        "executionId": "01bfd0f9-8b02-4f5f-b1a4-388bc9cfccf7",
+        "chatSessionId": "sess_dcbd55ec-0f9a-475f-af9c-33876c713f20",
+        "timestamp": 1795642007734
+      }
     ]
   }
 }

@@ -121,7 +121,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: none (free regression set)
   - _Requirements: 29_
 
-- [ ] 16. T16 Natural-language authoring spike (work package F, optional, off by default)
+- [x] 16. T16 Natural-language authoring spike (work package F, optional, off by default)
   - Owner: Claude   Depends on: T9
   - Definition of done: `policies/analysis/nl-authoring.md` holds, for at most 3 sentences, the sentence, the generated statement, whether it matches the library file and whether temporal output was produced, or says exactly why the spike could not run; nothing generated is attached; the operation is taken from the documentation (resolves OQ-3)
   - Evidence produced: `policies/analysis/nl-authoring.md`
