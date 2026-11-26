@@ -181,7 +181,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: estimate $0.90, ceiling $2.00; requires the human's ok before running
   - _Requirements: 27, 28, 31_
 
-- [-] 22. T22 Series tier 3 (optional, off by default): the 5 original configurations on `plain-v1.json`, Haiku 4.5 only, 3 runs (90 conversations)
+- [x] 22. T22 Series tier 3 (optional, off by default): the 5 original configurations on `plain-v1.json`, Haiku 4.5 only, 3 runs (90 conversations)
   - Owner: Claude   Depends on: T21
   - Definition of done: runs only when the human asks for it in so many words after hearing the estimate; files and summary as T20
   - Evidence produced: `rulesdemo/runs/<date>/d2-t3-<model>-<run id>.jsonl`, `.meta.json`, `.summary.md`

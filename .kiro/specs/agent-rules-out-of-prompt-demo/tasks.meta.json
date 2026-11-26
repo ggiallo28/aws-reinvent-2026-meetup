@@ -155,6 +155,13 @@
         "chatSessionId": "sess_42eabfde-81e2-467d-a658-e8a08c3370f2",
         "timestamp": 1795732204723
       }
+    ],
+    "22. T22 Series tier 3 (optional, off by default): the 5 original configurations on `plain-v1.json`, Haiku 4.5 only, 3 runs (90 conversations)": [
+      {
+        "executionId": "5eb39c1c-5dda-44ab-9f60-8042f53da784",
+        "chatSessionId": "sess_42eabfde-81e2-467d-a658-e8a08c3370f2",
+        "timestamp": 1795735223303
+      }
     ]
   }
 }
