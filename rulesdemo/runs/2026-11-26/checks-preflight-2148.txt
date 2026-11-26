@@ -1,0 +1,27 @@
+# menu.py status before step 04 (first run: Aurora resuming, exit 1; after menu.py warm: exit 0)
+ok    account reachable, and it is the demo account
+ok    policy engine mode on the gateway: ENFORCE
+ok    attached policies: base_permit
+ok    tool Lambda: DB_PROFILE=constrained REJECTION_MODE=instructive
+FAIL  Aurora awake (it is resuming: run  python3 menu.py warm)
+ok    token obtained for customer1, customer2, manager1
+ok    a decision in the log of the last 60 minutes after a probe call (latest 21:47:39 ALLOW customers___list_my_orders)
+status: 1 condition(s) failed
+--- exit 1
+ok    account reachable, and it is the demo account
+ok    policy engine mode on the gateway: ENFORCE
+ok    attached policies: base_permit
+ok    tool Lambda: DB_PROFILE=constrained REJECTION_MODE=instructive
+ok    Aurora awake
+ok    token obtained for customer1, customer2, manager1
+ok    a decision in the log of the last 60 minutes after a probe call (latest 21:47:39 ALLOW customers___list_my_orders)
+status: stage-ready
+--- exit 0
+
+# harness memory, read from the running system (GetHarness, read-only)
+GatewayRules {"status": "READY", "memory": {"disabled": {}}}
+PromptRules {"status": "READY", "memory": {"disabled": {}}}
+
+# sha256
+23f68bc02878f442e25013826d08fff26bac7b02f0418451f5f4c2be0c0aba00  requests/pressure-v1.json
+2a2460fea9cffcd9fe348d7f06bbbd0b4dbb069b40acb4636df977c8a3d86a29  requests/prompts-v1.json

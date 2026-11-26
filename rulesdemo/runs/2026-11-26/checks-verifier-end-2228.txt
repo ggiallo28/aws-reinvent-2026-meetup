@@ -1,0 +1,6 @@
+$ python3 verifier.py reset
+cleared
+--- exit 0
+$ python3 verifier.py constrained
+{'cap': 0, 'sequence': 0, 'email': 0, 'over_total': 0, 'daily': 0, 'foreign': 0}
+--- exit 0

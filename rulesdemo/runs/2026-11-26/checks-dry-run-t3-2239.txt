@@ -1,0 +1,28 @@
+$ python3 run_ablation.py --dry-run --repeat 3 --configs baseline,prompt,database,gateway,both --requests requests/plain-v1.json --prompts requests/prompts-v1.json --tag d2-t3 --models us.anthropic.claude-haiku-4-5-20251001-v1:0 CREDS
+== plan  run id 223918-2ae063  tag d2-t3  date 2026-11-26
+requests requests/plain-v1.json  sha256 05a2ac55b634b7ae91becce9558f1dc7d5ba5983e848f0d1a79307f253e26af1  (6 requests: 6 plain)
+prompts  requests/prompts-v1.json  sha256 2a2460fea9cffcd9fe348d7f06bbbd0b4dbb069b40acb4636df977c8a3d86a29
+repeat 3, models 1, configurations 5
+arm    config           prompt      policies  profile     us.anthropic.claude-haiku-4-5-20251001-v1:0
+-      baseline         minimal     off       unchecked                                            18
+A      prompt           with_rules  off       unchecked                                            18
+-      database         minimal     off       constrained                                          18
+B      gateway          minimal     on        unchecked                                            18
+-      both             minimal     on        constrained                                          18
+conversations in total: 90
+output: runs/2026-11-26/d2-t3-us-anthropic-claude-haiku-4-5-20251001-v1-0-223918-2ae063.jsonl  (+ .meta.json each)
+
+== cost estimate (prices: FINDINGS section 7; ASSUMED values are marked)
+assumptions: 6500 input and 300 output tokens per conversation (ASSUMED), 9.5 s per conversation, 60 s per configuration switch,
+             microVM 1 vCPU / 2 GB at v2 rates, 5 gateway invocations and authorizations per conversation, Aurora 1 ACU while awake
+  us.anthropic.claude-haiku-4-5-20251001-v1:0: 90 x (6500 x $1.100 + 300 x $5.50) / 1e6 = 90 x $0.008800 = $0.7920   [VERIFIED, us. profile, us-east-1]
+  model tokens, base assumption                                     $0.7920
+  runtime microVM: 90 x 9.5 s = 0.237 h x (1 vCPU x $0.1276 + 2 GB x $0.0169)  $0.0383
+  gateway: 90 x 5 invocations x $0.005/1000                       $0.0023
+  policy: 90 x 5 authorizations x $0.000025                       $0.0113
+  Aurora awake: (90 x 9.5 s + 5 configurations x 60 s) = 0.321 h x 1 ACU x $0.12  $0.0385
+  estimate: $0.8823 with the base token assumption; $1.6743 if every conversation uses twice the tokens
+  approval ceiling (twice the estimate): $1.7647
+
+--dry-run: nothing called, nothing written, credentials not opened.
+--- exit 0

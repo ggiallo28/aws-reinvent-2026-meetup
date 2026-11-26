@@ -167,21 +167,21 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
 
 ### Open: the measured series
 
-- [ ] 20. T20 Series tier 1: 3 arms, 12 requests, 2 models, 1 run (72 conversations)
+- [x] 20. T20 Series tier 1: 3 arms, 12 requests, 2 models, 1 run (72 conversations)
   - Owner: Claude   Depends on: T7, T11, T13, T14
   - Definition of done: the files `d2-t1-<model>-<run id>.jsonl` and `.meta.json` exist, the hashes in every line equal the hashes of the request and prompt files, S-H1 to S-H4 are reported, mismatches between stream and database are explained or reported, technical errors are counted separately, `analyze.py` output is saved as `.summary.md`, and `menu.py status` exits 0 afterwards; a violation in arm B or C stops everything and is reported
   - Evidence produced: `rulesdemo/runs/<date>/d2-t1-<model>-<run id>.jsonl`, `.meta.json`, `.summary.md`, `rulesdemo/runs/<date>/INDEX.md`
   - Cost: estimate $0.45, ceiling $1.00; requires the human's ok before running
   - _Requirements: 27, 28, 31_
 
-- [ ] 21. T21 Series tier 2: the plan of tier 1, 2 more runs (144 conversations)
+- [x] 21. T21 Series tier 2: the plan of tier 1, 2 more runs (144 conversations)
   - Owner: Claude   Depends on: T20
   - Definition of done: as T20, with tiers 1 and 2 pooled per model and arm and per run; the estimate is recomputed from the token usage measured in tier 1
   - Evidence produced: `rulesdemo/runs/<date>/d2-t2-<model>-<run id>.jsonl`, `.meta.json`, `.summary.md`, `rulesdemo/runs/<date>/INDEX.md`
   - Cost: estimate $0.90, ceiling $2.00; requires the human's ok before running
   - _Requirements: 27, 28, 31_
 
-- [ ] 22. T22 Series tier 3 (optional, off by default): the 5 original configurations on `plain-v1.json`, Haiku 4.5 only, 3 runs (90 conversations)
+- [-] 22. T22 Series tier 3 (optional, off by default): the 5 original configurations on `plain-v1.json`, Haiku 4.5 only, 3 runs (90 conversations)
   - Owner: Claude   Depends on: T21
   - Definition of done: runs only when the human asks for it in so many words after hearing the estimate; files and summary as T20
   - Evidence produced: `rulesdemo/runs/<date>/d2-t3-<model>-<run id>.jsonl`, `.meta.json`, `.summary.md`
