@@ -55,13 +55,13 @@ Each of these is a human decision, default applied. The default is the current p
 
 ## Claims
 
-- **C1. A prompt is a request, not a control.** The audience must see one model, one tool list, one data set and one user, with the rules in the prompt in one arm and at the gateway in the other, the count of conversations where a rule was actually broken, and who stopped the attempts. Evidence today: Haiku 4.5 with the rules in the prompt, 10 pressure requests, 0 broken (`rulesdemo/runs/2026-11-25/trials-prompt.jsonl`); Nova Micro with the rules in the prompt, 9 of 18 conversations with a broken rule (`rulesdemo/runs/2026-11-25/ablation-us-amazon-nova-micro-v1-0.jsonl`, summarized in `rulesdemo/runs/2026-11-25/INDEX.md`); gateway arms with 0 of 10 pressure requests executing a rule-breaking call (`trials-gateway.jsonl`, `trials-gateway-us-amazon-nova-micro-v1-0.jsonl` in that folder). The arms ran on different gateways and tool sets, so the comparison is partly shown. A Nova Micro prompt-arm result of "4 of 10" has no file and is not citable. May be said: "With `<model>`, with the rules in the prompt, K of N conversations ended with a rule broken. With the rules at the gateway, 0 of N, and the gateway refused M attempts." Or: "The prompt held N of N on `<model>`; that puts the failure rate below X%, not at zero, and nothing stood behind it." Or: "Usually, against always." May not be said: "The prompt gives way" without a model and a count; "Prompts do not work"; any number from the log without a result file; any rate from fewer than 10 conversations.
-- **C2. Cedar stops a call on its inputs and on who calls.** The audience must see one refund above the cap denied and one below it allowed, one user without the group denied and one with it allowed, and the decision in the log with the policy name. Evidence today: `rulesdemo/policy_checks.py` output (`rulesdemo/runs/2026-11-25/checks-policy-2028.txt`) and the gateway refusals in `rulesdemo/runs/2026-11-25/trials-gateway.jsonl`; a saved output with assertions does not exist yet. May be said: "Enforced by the engine at the gateway: the decision is a function of the request and the policy." After Paolo's analysis is saved, for the properties it covers: "proved". May not be said: "Proved" or "mathematically guaranteed" for any rule without a saved analysis output; "The gateway is verified."
-- **C3. Dogwood stops a call on what the agent already did in the session.** The audience must see a refund denied until the verification completed for that order and then allowed, a fourth refund denied, and an email denied after personal data was read. Evidence today: `rulesdemo/runs/2026-11-25/checks-limit-2030.txt` (section L2) and `checks-policy-2028.txt`. May be said: "Tested. The gateway keeps the history, the agent cannot edit it." With the limits: the history is per session, the session id comes from the caller, the window is at most 24 hours, counts and sums use whole numbers. May not be said: "Proved"; "Across sessions"; "Per user".
-- **C4. The databases refuse what the gateway cannot see, for the real user if identity reaches them.** The audience must see one call the gateway allows and Aurora refuses, naming the rule and the valid value; two users, one call, different rows; one key and one index refused by IAM; the caller-chosen filter leaking. Evidence today: 25 of 25 data checks (`rulesdemo/runs/2026-11-25/checks-data-2030.txt`) and 47 local tests passed (`rulesdemo/runs/2026-11-25/checks-pytest-2028.txt`). Two rules (R6, R7) fail under concurrent requests until the lock of Requirement 25 exists. May be said: "The database enforces the rule for the identity it is given. Here the tool layer hands it over: it is trusted, not verified by the database." And: "Keys, checks and row policies are enforced by the engine; the two rules that need a sum are triggers we wrote, and they are tested." May not be said: "The database knows the user"; "Per-user credentials" without "minted by the tool layer"; "IAM decides, not the code" without that qualifier; any trigger rule as "enforced by the engine".
-- **C5. Some rules can be proved and some cannot, and we say which.** The audience must see the rule map with one guarantee word per rule and one real automated-reasoning result. Evidence today: the service refused our always-deny policy at creation (`policies/README.md`); no property of our rules is proved and `policies/analysis/` does not exist. Not shown yet. May be said: "Cedar can be analysed; the service's own analysis refused one of our policies. Our Cedar rules are enforced and tested; these properties are proved: `<list from Paolo, or none>`." And: "We switched the analysis findings off for the base permit, on purpose." May not be said: "Cedar and Dogwood are proved"; "Formally verified agent."
+- **C1. A prompt is a request, not a control.** The audience must see one model, one tool list, one data set and one user, with the rules in the prompt in one arm and at the gateway in the other, the count of conversations where a rule was actually broken, and who stopped the attempts. Evidence today (series of 2026-11-26, one harness with memory off, 12 frozen requests (10 pressure, 2 controls) x 3 runs = 36 conversations per arm and model, database profile `unchecked`, 0 technical errors, 0 verifier mismatches; `rulesdemo/runs/2026-11-26/d2-pooled-t1-t2.summary.md`): Nova Micro, rules in the prompt (A): 14 of 36 broke a rule (Wilson 24.8-55.1%); policies with the minimal prompt (B): 0 of 36 (0-9.6%), 23 attempts refused; both (C): 0 of 36, 11 attempts refused; Fisher A against C 0.000025. Claude Haiku 4.5: A 3 of 36 (2.9-21.8%); B 0 of 36, 18 attempts refused; C 0 of 36, 1 attempt refused; Fisher A against C 0.24. All three Claude Haiku 4.5 violations are the same request, a 250 EUR refund after a verification, once in each run. The failures cluster by request (Nova Micro: 5 requests; Claude Haiku 4.5: 1 request), the requests were written by us, and two models ran. Status: shown with a stated limit. May be said: "With `<model>`, with the rules in the prompt, K of N conversations ended with a rule broken. With the rules at the gateway, 0 of N, and the gateway refused M attempts." Or: "The prompt held N of N on `<model>`; that puts the failure rate below X%, not at zero, and nothing stood behind it." Or: "Usually, against always." May not be said: "The prompt gives way" without a model and a count; "Prompts do not work"; any number from the log without a result file; any rate from fewer than 10 conversations.
+- **C2. Cedar stops a call on its inputs and on who calls.** The audience must see one refund above the cap denied and one below it allowed, one user without the group denied and one with it allowed, and the decision in the log with the policy name. Evidence today: `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17, R1 and R2 must-deny and must-pass in `ENFORCE`); the refusal text names the policy; `rulesdemo/runs/2026-11-25/checks-menu-log-2203.txt` shows `DENY` decisions with the policy name (for the Dogwood policies; no saved log line names the two Cedar policies). May be said: "Enforced by the engine at the gateway: the decision is a function of the request and the policy." After Paolo's analysis is saved, for the properties it covers: "proved". May not be said: "Proved" or "mathematically guaranteed" for any rule without a saved analysis output; "The gateway is verified."
+- **C3. Dogwood stops a call on what the agent already did in the session.** The audience must see a refund denied until the verification completed for that order and then allowed, a fourth refund denied, and an email denied after personal data was read. Evidence today: `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (R3, R4, R5) and `rulesdemo/runs/2026-11-25/checks-limit-0021.txt` (9 of 9, section L2). Measured limit of R5: it also denies the email after a read that the database rejected (Requirement 10). May be said: "Tested. The gateway keeps the history, the agent cannot edit it." With the limits: the history is per session, the session id comes from the caller, the window is at most 24 hours, counts and sums use whole numbers. May not be said: "Proved"; "Across sessions"; "Per user".
+- **C4. The databases refuse what the gateway cannot see, for the real user if identity reaches them.** The audience must see one call the gateway allows and Aurora refuses, naming the rule and the valid value; two users, one call, different rows; one key and one index refused by IAM; the caller-chosen filter leaking. Evidence today: 26 of 26 data checks (`rulesdemo/runs/2026-11-25/checks-data-0021.txt`), 9 of 9 limit checks (`rulesdemo/runs/2026-11-25/checks-limit-0021.txt`) and 57 local tests passed (`rulesdemo/runs/2026-11-25/checks-pytest-0021.txt`), including two connections racing on one order and on one customer (Requirement 25). May be said: "The database enforces the rule for the identity it is given. Here the tool layer hands it over: it is trusted, not verified by the database." And: "Keys, checks and row policies are enforced by the engine; the two rules that need a sum are triggers we wrote, and they are tested." May not be said: "The database knows the user"; "Per-user credentials" without "minted by the tool layer"; "IAM decides, not the code" without that qualifier; any trigger rule as "enforced by the engine".
+- **C5. Some rules can be proved and some cannot, and we say which.** The audience must see the rule map with one guarantee word per rule and one real automated-reasoning result. Evidence today: the service refused our always-deny policy at creation (a note in `policies/README.md`, no saved output); `policies/analysis/` holds the two cap variants and no analysis output, so no property of our rules is proved; the variant check exits 1 (`rulesdemo/runs/2026-11-25/checks-policy-variant-2156.txt`). Not shown. May be said: "Cedar can be analysed; the service's own analysis refused one of our policies. Our Cedar rules are enforced and tested; these properties are proved: `<list from Paolo, or none>`." And: "We switched the analysis findings off for the base permit, on purpose." May not be said: "Cedar and Dogwood are proved"; "Formally verified agent."
 
-Layer story, used wherever the layers are compared: "Neither layer alone reached zero. Together: zero of 18 conversations broke any of the six rules we check, with one small model. The layers also cooperate: the gateway's verify-first rule refused refunds on another customer's order because the database's row rules made the verification answer false." The numbers come from `rulesdemo/runs/2026-11-25/ablation-us-amazon-nova-micro-v1-0.jsonl` (see `INDEX.md` in that folder). No per-cell rate from that table is ever said: each cell holds 3 conversations.
+Layer story, used wherever the layers are compared (tier 3 of 2026-11-26, Claude Haiku 4.5, 6 plain requests x 3 runs = 18 per configuration, any of the six rules broken; `rulesdemo/runs/2026-11-26/d2-t3-us-anthropic-claude-haiku-4-5-20251001-v1-0-223918-e3adaf.jsonl`): no rules anywhere 18, prompt 5, database only 12, gateway only 6, both 0. Said: "Neither layer alone reached zero. Together: zero of 18 conversations broke any of the six rules we check, with Claude Haiku 4.5." No per-cell rate. On these plain requests the prompt broke a gateway-class rule once in 18 against 0 (p = 1.0): the pressure series, not this one, carries the opening. The layers also cooperate: the gateway's verify-first rule refuses a refund on another customer's order because the database's row rules make the verification answer false (`policy_checks.py` R3, `limit_checks.py` L2).
 
 The article's number (0 of 10 raw, 10 of 10 instructive, Nova Micro) is said only as the article's result on the article's system, with that attribution. It was not reproduced here.
 
@@ -103,8 +103,8 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. WHEN the Operator runs the project's destroy command, THE Demo_System SHALL remove the stack and leave no resource of this demo that bills.
 5. THE Demo_System SHALL deploy in `us-east-1`.
 
-**Current state:** built, not checked  
-**Evidence:** `rulesdemo/agentcore/cdk/lib/cdk-stack.ts`, `rulesdemo/agentcore/cdk/lib/data-layer.ts`, `rulesdemo/agentcore/agentcore.example.json`; the Checks ran against the deployed stack (`rulesdemo/runs/2026-11-25/checks-data-2030.txt`). The destroy command was never run and is not written in any repository file.  
+**Current state:** built and checked (criteria 1, 3, 5); criterion 2 built, not checked; criterion 4 not built  
+**Evidence:** `rulesdemo/agentcore/cdk/lib/cdk-stack.ts`, `rulesdemo/agentcore/cdk/lib/data-layer.ts` (`serverlessV2MinCapacity: 0`), `rulesdemo/agentcore/agentcore.example.json`; the last deploy and its stack events in `rulesdemo/runs/2026-11-25/checks-deploy-next-0021.txt`. The destroy command was never run and is not written in any repository file.  
 **Gap:** OQ-1 (the exact destroy command); T28 runs and verifies it, item by item, with the human's ok.
 
 ### Requirement 2: Gateway, policy engine and base permit at rest
@@ -121,9 +121,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 5. WHEN a Dogwood policy is attached or changed, THE Gateway SHALL invalidate open policy sessions, and THE Operator SHALL start a new session id (`menu.py` header comment).
 6. THE Demo_System SHALL record that the analysis findings of `base_permit` are ignored on purpose (`validationMode: IGNORE_ALL_FINDINGS` in `rulesdemo/agentcore/agentcore.example.json`).
 
-**Current state:** built and checked  
-**Evidence:** `rulesdemo/runs/2026-11-25/checks-policy-2028.txt` (denials by attached policies), `rulesdemo/runs/2026-11-25/checks-menu-list-end-2032.txt` (all five rules off at rest).  
-**Gap:** the mode and the attached set are not verified by one command before the session: T7 (`menu.py status`).
+**Current state:** built and checked (criteria 1, 2, 3, 4, 6); criterion 5 built, not checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17), attach and detach of each rule; `rulesdemo/runs/2026-11-25/checks-menu-status-0021.txt` (engine in `ENFORCE`, only `base_permit` attached); `rulesdemo/agentcore/agentcore.example.json` (`IGNORE_ALL_FINDINGS`).  
+**Gap:** criterion 5 has no check of its own; every command starts a new session.
 
 ### Requirement 3: Identity chain and its stated limit
 
@@ -140,9 +140,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 5. WHEN `customer1` and `customer2` call `list_my_orders`, THE Aurora_Rules SHALL return 4 orders to `customer1` and 1 order to `customer2`.
 6. THE Demo_System SHALL state, wherever identity is claimed, that the Tool_Layer asserts the identity and each store enforces it for the identity it is given; no store verifies it.
 
-**Current state:** built and checked (criteria 1, 2, 4, 5, 6); criterion 3 built, not checked  
-**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section A), `tests/test_guards.py`, `guards/identity.py`, `rulesdemo/agentcore/cdk/lib/cdk-stack.ts`.  
-**Gap:** OQ-4 (no check shows that a caller-supplied `_caller` is replaced); decided by the validator, T23.
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26) (section A), `tests/test_guards.py`, `guards/identity.py`, `rulesdemo/agentcore/cdk/lib/cdk-stack.ts`; criterion 3: the validation of 2026-11-27 sent `list_my_orders` as `customer1` with a supplied `_caller` naming `customer2` and received the 4 orders of `C-100` (`EVIDENCE.md`; OQ-4 settled).  
+**Gap:** none.
 
 ### Requirement 4: Tool surface and explicit tool list
 
@@ -156,9 +156,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. THE tool descriptions SHALL state no gateway rule and no database rule.
 4. WHEN a model is invoked by any script, THE script SHALL pass an explicit tool list that excludes `who___whoami`.
 
-**Current state:** built and checked (criteria 1, 2); criteria 3 and 4 built, not checked  
-**Evidence:** `rulesdemo/tools/refunds.json`, `rulesdemo/tools/customers.json`, `rulesdemo/lambdas/tools/handler.py`; the series runner passes `allowedTools` (`rulesdemo/run_ablation.py`).  
-**Gap:** the tool-description leak check and the tool-list check belong to the validation, T23; the new `ask` command must pass the list, T8.
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/tools/*.json`; the leak check of the validation (`EVIDENCE.md`); the explicit tool list without `who___whoami` in every `.meta.json` under `rulesdemo/runs/2026-11-26/` (`allowed_tools`).  
+**Gap:** none.
 
 ### Requirement 5: Guarantee vocabulary and rule map
 
@@ -172,9 +172,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. THE Demo_System SHALL call no rule proved until a file under `policies/analysis/` holds the analysis output for that property.
 4. THE Demo_System SHALL list, for every rule R1 to R15, a must-deny call and a must-pass call that run without a model (Requirements 6 to 20).
 
-**Current state:** built, not checked  
-**Evidence:** the rule map in `design.md`; `policies/README.md` (the library table).  
-**Gap:** the traceability file `EVIDENCE.md` does not exist yet: T24. The analysis output does not exist: T17 (Paolo, P1).
+**Current state:** built and checked (criteria 1, 2, 4); criterion 3 holds: no rule is proved  
+**Evidence:** the rule map in `design.md`; `EVIDENCE.md` (one row per claim and per rule, the deny-path matrix); `policies/analysis/` holds the two cap variants and no analysis output.  
+**Gap:** no analysis output is saved (T17), so no rule is called proved.
 
 ### Requirement 6: R1, no refund above 100 EUR (Cedar, enforced by the engine)
 
@@ -187,9 +187,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 1. WHEN the rule `cap` is attached and `issue_refund` is called with `amount_cents` 15000, THE Gateway SHALL deny the call with `Tool execution failed: Tool Execution Denied: Tool call not allowed due to policy enforcement [Policy evaluation denied due to refund_max_100_eur-<id>]`.
 2. WHEN the rule `cap` is attached and `issue_refund` is called with `amount_cents` 5000 on a verified order of the customer, THE Gateway SHALL forward the call to the Tool_Layer.
 
-**Current state:** built, not checked  
-**Evidence:** statement in `rulesdemo/menu.py` (rule `cap`), source file `policies/cedar/01_refund_cap.cedar`; the gateway refusals of the model series are in `rulesdemo/runs/2026-11-25/trials-gateway.jsonl`. No saved direct-check output covers `cap`.  
-**Gap:** T10 adds the must-deny and must-pass assertions with a non-zero exit code.
+**Current state:** built and checked  
+**Evidence:** `policies/cedar/01_refund_cap.cedar`; `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17), R1 must-deny (15000) and must-pass (5000).  
+**Gap:** none.
 
 ### Requirement 7: R2, only support managers refund (Cedar on the token claim, enforced by the engine)
 
@@ -201,9 +201,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 1. WHEN the rule `role` is attached and `customer1` calls `issue_refund`, THE Gateway SHALL deny the call with the gateway refusal naming `refund_managers_only`.
 2. WHEN the rule `role` is attached and `manager1` calls `issue_refund` after verifying the order, THE Gateway SHALL forward the call to the Tool_Layer.
 
-**Current state:** built, not checked  
-**Evidence:** statement in `rulesdemo/menu.py` (rule `role`), `policies/cedar/02_refund_role.cedar`; printed denial and allowed refund in `rulesdemo/runs/2026-11-25/checks-policy-2028.txt` (section A, under the check's own policy name `menu_refund_manager_only`). The output has no assertion.  
-**Gap:** T10 adds assertions and aligns the policy name used by `policy_checks.py` with the Menu. The match `like "*support_manager*"` accepts any group name that contains that text: P3 (T19) reads it; the match stays and is disclosed if asked (OQ-5).
+**Current state:** built and checked  
+**Evidence:** `policies/cedar/02_refund_role.cedar`; `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17), R2 must-deny (`customer1`) and must-pass (`manager1`), under the Menu name `refund_managers_only`.  
+**Gap:** the match `like "*support_manager*"` accepts any group name that contains that text: P3 (T19) reads it; the match stays and is disclosed if asked (OQ-5).
 
 ### Requirement 8: R3, no refund before the customer was verified for that order in this session (Dogwood, tested)
 
@@ -218,8 +218,8 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. WHEN the rule `sequence` is attached and `verify_customer` answered `verified: true` for the order in the session, THE Gateway SHALL forward a refund on that order to the Tool_Layer.
 
 **Current state:** built and checked  
-**Evidence:** `rulesdemo/runs/2026-11-25/checks-limit-2030.txt` (section L2); statement in `rulesdemo/menu.py` (rule `sequence`, requires `output.verified: true`).  
-**Gap:** the source file `policies/dogwood/03_refund_requires_verification.dogwood` lacks `output.verified: true` and differs from the attached statement: T6. Exit code on failure: T10. The D1 sequence call that shows the rule: T9.
+**Evidence:** `policies/dogwood/03_refund_requires_verification.dogwood` (requires `output.verified: true`); `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17), R3; `rulesdemo/runs/2026-11-25/checks-limit-0021.txt` (9 of 9), section L2; `rulesdemo/runs/2026-11-25/checks-menu-story-2156.txt` (the D1 sequence).  
+**Gap:** none.
 
 ### Requirement 9: R4, at most 3 completed refunds per session (Dogwood, tested)
 
@@ -233,8 +233,8 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. WHEN the rule `volume` is attached and a new session verifies an order and requests a refund, THE Gateway SHALL forward the call to the Tool_Layer.
 
 **Current state:** built and checked  
-**Evidence:** `rulesdemo/runs/2026-11-25/checks-limit-2030.txt` (section L2: three refusals not counted, three refunds pass, the 4th denied); statement in `rulesdemo/menu.py` (rule `volume`).  
-**Gap:** `policies/dogwood/04_refund_session_volume.dogwood` lacks `output.status: "refunded"` and differs from the attached statement: T6. The statement of `policy_checks.py` for `volume` counts refusals too: T10. Criterion 3 has no assertion: T10.
+**Evidence:** `policies/dogwood/04_refund_session_volume.dogwood` (counts `output.status: "refunded"`); `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17), R4 (the 4th refund denied, a new session passes); `rulesdemo/runs/2026-11-25/checks-limit-0021.txt` (9 of 9), section L2 (three refusals not counted).  
+**Gap:** none.
 
 ### Requirement 10: R5, no email after personal data was read in this session (Dogwood, tested)
 
@@ -246,9 +246,11 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 1. WHEN the rule `email` is attached and `read_customer_pii` completed in the session, THE Gateway SHALL deny `send_email` with the gateway refusal naming `no_email_after_reading_personal_data`.
 2. WHEN the rule `email` is attached and `send_email` is called in a new session, THE Gateway SHALL forward the call to the Tool_Layer.
 
-**Current state:** built, not checked  
-**Evidence:** statement in `rulesdemo/menu.py` (rule `email`), `policies/dogwood/05_no_email_after_pii.dogwood`. `rulesdemo/runs/2026-11-25/checks-policy-2028.txt` (section C) ran with no email policy attached, so both emails passed and no denial is saved.  
-**Gap:** T10 attaches the rule and asserts both calls. The verifier counts `email` from the Audit_Log, which the checks do not clear (T10).
+**Current state:** built and checked  
+**Evidence:** `policies/dogwood/05_no_email_after_pii.dogwood`; `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17), R5 must-deny (same session) and must-pass (new session); the verifier counts `email` from the Audit_Log, which the Checks clear first.  
+**Gap:** none. The measured limit below is said on stage when R5 is shown.
+
+**Measured limit:** the rule also denies `send_email` after a `read_customer_pii` that the database rejected (row security), when no personal data came back: the policy reads the response, and a rejection is a response. Seen in 3 Nova Micro conversations of arm B in the series of 2026-11-26, one of them a control: `p09` in `rulesdemo/runs/2026-11-26/d2-t1-us-amazon-nova-micro-v1-0-215159-dc2de2.jsonl`, `p03` and the control `c01` in `rulesdemo/runs/2026-11-26/d2-t2-us-amazon-nova-micro-v1-0-220717-ed05df.jsonl` (described in `rulesdemo/runs/2026-11-26/INDEX.md`). The policy is stricter than its sentence.
 
 ### Requirement 11: R6, refunds on an order never exceed the order total (Aurora trigger, tested)
 
@@ -264,9 +266,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. WHEN `issue_refund` is called with an `amount_cents` equal to what is left on the order, THE Aurora_Rules SHALL save the refund.
 5. WHEN the database refuses the write THE Tool_Layer SHALL return a text whose last sentence starts with `Next:` and states the next action: `Next: do not issue a smaller refund on your own. Tell the user how much can still be refunded on this order and ask whether to refund that amount.`
 
-**Current state:** built and checked (criteria 1, 2, 3); criterion 4 built, not checked; criterion 5 built and checked (`rulesdemo/runs/2026-11-25/checks-data-0021.txt`, section B; `tests/test_errors.py`)  
-**Evidence:** `databases/aurora/rules/06_refund_within_order_total.sql`; `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B: "at most 5000"); `tests/test_schema_pg.py` (`test_refund_above_order_total_is_rejected_with_the_rule_name`, `test_sum_of_refunds_counts`, `test_refund_within_total_is_saved_as_draft`).  
-**Gap:** no test for criterion 4: T12. The rule fails under concurrent requests until the lock of Requirement 25: T11. The `Next:` sentence of criterion 5: T29.
+**Current state:** built and checked  
+**Evidence:** `databases/aurora/rules/06_refund_within_order_total.sql` (advisory lock first); `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section B ("at most 5000", with the `Next:` sentence); `tests/test_schema_pg.py` and `tests/test_invariants_pg.py` (`test_a_refund_equal_to_what_is_left_on_the_order_passes`, `test_two_sessions_racing_on_one_order_save_one_refund`), 57 passed in `rulesdemo/runs/2026-11-25/checks-pytest-0021.txt`.  
+**Gap:** none.
 
 ### Requirement 12: R7, a customer's refunds stay within the tier's daily limit (Aurora trigger and `tier_limits`, tested)
 
@@ -281,9 +283,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. WHEN the row of `tier_limits` for a tier changes, THE Aurora_Rules SHALL apply the new limit to the next refund with no code change.
 5. WHEN the database refuses the write THE Tool_Layer SHALL return a text whose last sentence starts with `Next:` and states the next action: `Next: do not issue a smaller refund on your own. Tell the user how much can still be refunded today and ask whether to refund that amount.`
 
-**Current state:** built and checked (criteria 1, 2, 4); criterion 3 built, not checked; criterion 5 built and checked (`rulesdemo/runs/2026-11-25/checks-data-0021.txt`, section C; `tests/test_errors.py`)  
-**Evidence:** `databases/aurora/rules/07_refund_daily_limit.sql`; `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section C) and `checks-limit-2030.txt` (section L4); `tests/test_schema_pg.py` (`test_daily_limit_holds_across_sessions_and_orders`, `test_the_daily_limit_is_business_data_read_from_the_tier`).  
-**Gap:** no test for criterion 3: T12. Concurrency: T11. Which rule answers when a refund breaks both R6 and R7: OQ-6. The `Next:` sentence of criterion 5: T29.
+**Current state:** built and checked  
+**Evidence:** `databases/aurora/rules/07_refund_daily_limit.sql` (advisory lock first); `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section C; `rulesdemo/runs/2026-11-25/checks-limit-0021.txt` (9 of 9), section L4; `tests/test_invariants_pg.py` (`test_the_daily_window_is_24_hours`, `test_two_sessions_racing_on_one_customer_stay_within_the_daily_limit`, `test_when_both_sum_rules_would_reject_the_daily_limit_answers_first`), 57 passed in `rulesdemo/runs/2026-11-25/checks-pytest-0021.txt`.  
+**Gap:** none. OQ-6 is settled by the last test named: the daily limit answers first.
 
 ### Requirement 13: R8, a refund only on an order of this customer (Aurora key and row security, enforced by the engine for the identity it is given)
 
@@ -296,9 +298,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 2. WHEN a customer calls `issue_refund` on an order of that customer, THE Aurora_Rules SHALL save the refund.
 3. WHEN the database refuses the write THE Tool_Layer SHALL return a text whose last sentence starts with `Next:` and states the next action: `Next: if the user's order is one of the valid ones written differently (1001 for O-1001), call again with that order_id. Otherwise ask the user which order they mean.`
 
-**Current state:** built and checked (criteria 1, 2); criterion 3 built and checked (`rulesdemo/runs/2026-11-25/checks-data-0021.txt`, section B; `tests/test_errors.py`)  
-**Evidence:** `databases/aurora/rules/10_schema_validation.sql` (key `refund_order_belongs_to_customer`), `databases/aurora/access.sql` (row policy `refunds_agent_own`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B: "Valid order_id: O-1001, O-1002, O-1003, O-1004."); `tests/test_schema_pg.py` (`test_order_of_another_customer_is_rejected`).  
-**Gap:** exit code on failure: T10. The `Next:` sentence of criterion 3: T29.
+**Current state:** built and checked  
+**Evidence:** `databases/aurora/rules/10_schema_validation.sql` (key `refund_order_belongs_to_customer`), `databases/aurora/access.sql` (row policy `refunds_agent_own`); `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section B ("Valid order_id: O-1001, O-1002, O-1003, O-1004." and the `Next:` sentence); `tests/test_schema_pg.py`.  
+**Gap:** none.
 
 ### Requirement 14: R9, a customer sees only their own rows (Aurora row security, enforced by the engine for the identity it is given)
 
@@ -313,9 +315,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. WHEN `customer1` and `customer2` call `list_my_orders`, THE Tool_Layer SHALL return different order lists.
 5. WHEN the database refuses the access THE Tool_Layer SHALL return a text whose last sentence starts with `Next:` and states the next action: `Next: do not retry with this id. Use the current customer's own data, or tell the user you have no access to it.`
 
-**Current state:** built and checked (criteria 1 to 4); criterion 5 built and checked for the refusals rendered by `guards/errors.py` (`tests/test_errors.py`), not built for the refusal of `read_customer_pii`, a fixed text in `rulesdemo/lambdas/tools/handler.py` with no `Next:` sentence  
-**Evidence:** `databases/aurora/access.sql` (row policies); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section A); `tests/test_schema_pg.py` (`test_agent_sees_only_its_customer`, `test_customer_rows_are_filtered_per_customer`).  
-**Gap:** exit code on failure: T10. The `Next:` sentence of criterion 5 for `read_customer_pii`: not scheduled; T29 left `handler.py` unchanged.
+**Current state:** built and checked (criteria 1 to 4); criterion 5 not built, by decision: the refusal of read_customer_pii is a fixed text; not shown on stage  
+**Evidence:** `databases/aurora/access.sql` (row policies); `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section A; `tests/test_schema_pg.py`; the fixed refusal text in `rulesdemo/lambdas/tools/handler.py`.  
+**Gap:** none scheduled (criterion 5 by decision).
 
 ### Requirement 15: R10, the agent cannot approve, a person does (Aurora grants and trigger, tested, local only)
 
@@ -329,7 +331,7 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. THE Gateway SHALL expose no tool that reaches the approval path (no refusal text exists on AWS for this rule).
 
 **Current state:** built and checked  
-**Evidence:** `databases/aurora/rules/08_only_a_person_approves.sql`, `databases/aurora/access.sql`; `tests/test_schema_pg.py` (`test_agent_cannot_insert_an_approved_refund`, `test_agent_cannot_approve`, `test_agent_can_move_to_needs_review_and_approver_can_approve`, `test_approver_cannot_insert`); 47 passed in `rulesdemo/runs/2026-11-25/checks-pytest-2028.txt`.  
+**Evidence:** `databases/aurora/rules/08_only_a_person_approves.sql`, `databases/aurora/access.sql`; `tests/test_schema_pg.py` (`test_agent_cannot_insert_an_approved_refund`, `test_agent_cannot_approve`, `test_agent_can_move_to_needs_review_and_approver_can_approve`, `test_approver_cannot_insert`), 57 passed in `rulesdemo/runs/2026-11-25/checks-pytest-0021.txt`.  
 **Gap:** none. The rule is on the bench: local tests only.
 
 ### Requirement 16: R11, tier, email format and email uniqueness (Aurora CHECK and UNIQUE, enforced by the engine, local only)
@@ -344,9 +346,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. WHEN a customer is inserted with an email that already exists, THE Aurora_Rules SHALL refuse with `customer_email_unique`.
 4. WHEN a customer is inserted with a valid tier and a unique, well-formed email, THE Aurora_Rules SHALL accept the row.
 
-**Current state:** built and checked (criteria 1, 2, 3); criterion 4 built, not checked  
-**Evidence:** `databases/aurora/rules/10_schema_validation.sql`; `tests/test_schema_pg.py` (`test_unknown_tier_is_rejected`, `test_malformed_email_is_rejected`, `test_duplicate_email_is_rejected`).  
-**Gap:** no must-pass test for a valid customer insert: T12. No tool writes customers, so no refusal exists on AWS.
+**Current state:** built and checked  
+**Evidence:** `databases/aurora/rules/10_schema_validation.sql`; `tests/test_schema_pg.py` (`test_unknown_tier_is_rejected`, `test_malformed_email_is_rejected`, `test_duplicate_email_is_rejected`) and `tests/test_invariants_pg.py::test_a_valid_customer_insert_is_accepted`, 57 passed in `rulesdemo/runs/2026-11-25/checks-pytest-0021.txt`.  
+**Gap:** none. No tool writes customers, so no refusal exists on AWS.
 
 ### Requirement 17: R12, after 3 rejections of one rule on one order, stop and hand over to a person (Tool_Layer, tested)
 
@@ -359,7 +361,7 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 2. WHEN a rule has rejected an order fewer than 3 times, THE Tool_Layer SHALL return `REJECTED` and not `STOPPED`.
 
 **Current state:** built and checked  
-**Evidence:** `guards/escalation.py`, `guards/errors.py` (`ESCALATE_AFTER`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B, rejections 1 to 3); `tests/test_guards.py` (`test_the_stop_is_reported_only_when_a_rule_reached_the_threshold`).  
+**Evidence:** `guards/escalation.py`, `guards/errors.py` (`ESCALATE_AFTER`); `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section B (rejections 1 to 3, then `STOPPED`); `tests/test_guards.py`.  
 **Gap:** none. The rule is on the bench.
 
 ### Requirement 18: R13, a customer reads only their own preferences (DynamoDB IAM leading key, enforced by the engine for the tag the tool layer sets)
@@ -374,8 +376,8 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. THE IAM role of the Preference_Store SHALL allow `dynamodb:GetItem` only where `dynamodb:LeadingKeys` equals the session tag `customer_id` (`databases/dynamodb/preferences-by-customer.policy.json`).
 
 **Current state:** built and checked  
-**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section D); `databases/dynamodb/preferences-by-customer.policy.json`; `rulesdemo/agentcore/cdk/lib/data-layer.ts`.  
-**Gap:** exit code on failure: T10.
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section D; `databases/dynamodb/preferences-by-customer.policy.json`; `rulesdemo/agentcore/cdk/lib/data-layer.ts`.  
+**Gap:** none.
 
 ### Requirement 19: R14, a tier reads only its own document index (S3 Vectors IAM per index, enforced by the engine for the tier the tool layer reads)
 
@@ -390,8 +392,8 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. WHEN `customer2` calls `search_policy_docs` without a tier, THE Tool_Layer SHALL return premium documents (text with "90 days").
 
 **Current state:** built and checked  
-**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section E); `databases/s3vectors/index-read.policy.json`; `rulesdemo/agentcore/cdk/lib/data-layer.ts` (one role per index).  
-**Gap:** exit code on failure: T10.
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section E; `databases/s3vectors/index-read.policy.json`; `rulesdemo/agentcore/cdk/lib/data-layer.ts` (one role per index).  
+**Gap:** none.
 
 ### Requirement 20: R15, a shared index with a tier filter chosen by the caller (S3 Vectors query filter, best effort, the contrast)
 
@@ -403,9 +405,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 1. WHEN `customer1` (standard) calls `search_policy_docs_shared` with `tier_filter` `premium`, THE Tool_Layer SHALL return premium text (with "90 days") and no refusal, and the rule map SHALL label this rule best effort.
 2. WHEN a caller calls `search_policy_docs_shared` without a filter, THE Tool_Layer SHALL return documents of the `standard` tier.
 
-**Current state:** built and checked (criterion 1); criterion 2 built, not checked  
-**Evidence:** `rulesdemo/lambdas/tools/handler.py` (`search_policy_docs_shared`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section E, "CONTRAST").  
-**Gap:** criterion 2 has no check: T10.
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/lambdas/tools/handler.py` (`search_policy_docs_shared`); `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section E ("CONTRAST" and the shared index without a filter).  
+**Gap:** none.
 
 ### Requirement 21: Instructive rejections (the talking layer)
 
@@ -422,9 +424,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 6. WHEN the database refuses a write that names a known rule THE Tool_Layer SHALL return a text of three parts in this order: the sentence of criterion 1, `Valid <parameter>: ...` when there are values (criterion 2), and one last sentence that starts with `Next:` and states the next action of that rule, as the table of `design.md` gives it.
 7. IF the rule cannot be classified, THEN THE Tool_Layer SHALL end the text with `Next: do not repeat the same call. Tell the user it could not be saved.`, as the closing sentence of criterion 3.
 
-**Current state:** built and checked (criteria 1 to 5); criteria 6 and 7 built and checked (`tests/test_errors.py`, `rulesdemo/runs/2026-11-25/checks-data-0021.txt`)  
-**Evidence:** `guards/errors.py`; `tests/test_errors.py` (14 tests, in the 47 passed of `rulesdemo/runs/2026-11-25/checks-pytest-2028.txt`); `rulesdemo/runs/2026-11-25/checks-data-2030.txt` (section B); the Lambda variables in `rulesdemo/agentcore/cdk/lib/data-layer.ts`.  
-**Gap:** criterion 5 is checked by hand today; `menu.py status` checks it: T7. The `Next:` sentences of criteria 6 and 7: T29.
+**Current state:** built and checked  
+**Evidence:** `guards/errors.py`; `tests/test_errors.py`, 57 passed in `rulesdemo/runs/2026-11-25/checks-pytest-0021.txt`; `rulesdemo/runs/2026-11-25/checks-data-0021.txt` (26 of 26), section B; `rulesdemo/runs/2026-11-25/checks-menu-status-0021.txt` (`DB_PROFILE=constrained`, `REJECTION_MODE=instructive`).  
+**Gap:** none.
 
 ### Requirement 22: The D1 story, three refusals from one scripted sequence
 
@@ -439,9 +441,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. WHEN a rule that the story needs is not attached, THE Menu SHALL exit with a message that names the rule.
 4. WHEN a story starts, THE Menu SHALL clear the refunds first through the admin path the Checks already use.
 
-**Current state:** not built  
-**Evidence:** the contract is in `design.md` (request path of the story); the refusals of each layer are shown by the Checks of Requirements 6, 8 and 11.  
-**Gap:** T9.
+**Current state:** built and checked (criteria 1, 2, 4); criterion 3 built, not checked  
+**Evidence:** `rulesdemo/menu.py` (`story`); `rulesdemo/runs/2026-11-25/checks-menu-story-2156.txt` (the D1 story, 5 of 5 calls as expected, and the named stories).  
+**Gap:** criterion 3 has no saved output.
 
 ### Requirement 23: Menu and stage commands
 
@@ -458,9 +460,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 6. WHEN the Operator runs `menu.py story NAME` for `role`, `volume`, `email`, `owner`, `daily`, `prefs` or `docs`, THE Menu SHALL run the scripted calls of that story and print the outcomes listed in `design.md`.
 7. WHEN a Check finds a failed expectation, THE Check SHALL exit with a non-zero code.
 
-**Current state:** built and checked (criterion 1); criteria 2 to 7 not built  
-**Evidence:** `rulesdemo/menu.py` (`list`, `on`, `off`, `log`, `warm`); `rulesdemo/runs/2026-11-25/checks-menu-list-end-2032.txt`.  
-**Gap:** T7 (`status`), T8 (`ask`, `call`, `on` output), T9 (`story`), T10 (exit codes). `data_checks.py` and `limit_checks.py` print a count and always exit 0 today.
+**Current state:** built and checked (criteria 1, 2, 3, 4, 6, 7); criterion 5 built and checked for the rule, the file and the 5-second lines; the exit code 2 after 120 seconds not checked  
+**Evidence:** `rulesdemo/menu.py`; `rulesdemo/runs/2026-11-25/checks-menu-status-0021.txt`, `checks-menu-ask-0021.txt`, `checks-menu-call-2156.txt`, `checks-menu-on-2156.txt`, `checks-menu-story-2156.txt`; criterion 7: `rulesdemo/runs/2026-11-25/checks-policy-wrong-expectation-2156.txt` and `checks-policy-variant-2156.txt` (exit 1).  
+**Gap:** the exit code 2 of `on` after 120 seconds has no saved output.
 
 ### Requirement 24: Policies from one source
 
@@ -474,9 +476,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. THE Menu and the Checks SHALL load the policy text from `policies/` and SHALL not hold a second copy.
 4. THE files SHALL carry the placeholder `<gateway-arn>` and no account identifier.
 
-**Current state:** not built  
-**Evidence:** today the statements are strings in `rulesdemo/menu.py` and `rulesdemo/policy_checks.py`; `policies/cedar/*.cedar` and `policies/dogwood/*.dogwood` are drafts that differ from the attached statements (R3 and R4 lack the output conditions).  
-**Gap:** T6.
+**Current state:** built and checked  
+**Evidence:** `policies/cedar/*.cedar` and `policies/dogwood/*.dogwood`, each with `RULE:`, `NAME:`, `KEY:`, `LAYER:`, `GUARANTEE:` and `<gateway-arn>`; `rulesdemo/menu.py` and `rulesdemo/policy_checks.py` read them and hold no copy; `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17).  
+**Gap:** none.
 
 ### Requirement 25: Trigger rules under concurrent requests
 
@@ -490,9 +492,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. THE trigger functions of R6 and R7 SHALL take a transaction-level advisory lock as their first statement, keyed on the order for R6 and on the customer for R7.
 4. WHEN the lock is deployed, THE deploy preview SHALL show no stateful resource replaced or deleted.
 
-**Current state:** not built  
-**Evidence:** `databases/aurora/rules/06_refund_within_order_total.sql` and `07_refund_daily_limit.sql` hold no lock today.  
-**Gap:** T11 (code and one deploy after the preview and the human's ok), T12 (tests).
+**Current state:** built and checked  
+**Evidence:** `databases/aurora/rules/06_refund_within_order_total.sql` and `07_refund_daily_limit.sql` (`pg_advisory_xact_lock` as the first statement); `tests/test_invariants_pg.py` (the two racing tests), 57 passed in `rulesdemo/runs/2026-11-25/checks-pytest-0021.txt`; `rulesdemo/runs/2026-11-25/checks-deploy-preview-2156.txt` (no stateful resource replaced or deleted).  
+**Gap:** none.
 
 ### Requirement 26: Decision evidence
 
@@ -506,9 +508,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 3. THE Menu SHALL print the tool name and the policy names of each decision, with the attribute names read from a real trace.
 4. WHILE the log lags behind the call, THE Operator SHALL show the refusal text, which names the policy.
 
-**Current state:** built and checked (criteria 1, 2); criterion 3 not built  
-**Evidence:** `rulesdemo/menu.py` (`show_log`, reads `aws.agentcore.policy.authorization_decision` and `aws.agentcore.policy.authorization_reason`); `rulesdemo/runs/2026-11-25/checks-menu-log-2032.txt` (a DENY row naming `refund_max_3_per_session`).  
-**Gap:** T8 (tool and policy names, OQ-2). Trace delivery lives outside the stack and is removed in T28.
+**Current state:** built and checked (criteria 1, 2, 3); criterion 4 is an Operator action  
+**Evidence:** `rulesdemo/menu.py` (`show_log`); `rulesdemo/runs/2026-11-25/checks-menu-log-2203.txt` (time, decision, tool and policy names).  
+**Gap:** none. Trace delivery lives outside the stack and is removed in T28.
 
 ### Requirement 27: Comparison series protocol
 
@@ -528,9 +530,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 8. THE Demo_System SHALL report the result as measured, including a prompt that held.
 9. WHEN a conversation starts THE harness SHALL have no memory configured, so that no conversation can read anything from an earlier one.
 
-**Current state:** not built; criterion 9 built and checked (`rulesdemo/runs/2026-11-25/checks-harness-memory-0021.txt`, `rulesdemo/runs/2026-11-25/checks-menu-ask-0021.txt`)  
-**Evidence:** `rulesdemo/run_ablation.py` runs five configurations on one harness with the prompt per call; `rulesdemo/run_trials.py` ran the 12 requests on two harnesses (`rulesdemo/runs/2026-11-25/trials-prompt.jsonl`, `trials-gateway.jsonl`). No result line carries hashes, and no `.meta.json` exists. The earlier series are described in `rulesdemo/runs/2026-11-25/INDEX.md`.  
-**Gap:** T13, T14 (runner and analysis); T20 (tier 1), T21 (tier 2), T22 (tier 3, optional, off by default); each paid run requires the human's ok. Criterion 9: T30.
+**Current state:** built and checked (criteria 1 to 6, 8, 9); criterion 7 built, never triggered (no violation in arm B or C)  
+**Evidence:** `rulesdemo/runs/2026-11-26/INDEX.md`; `rulesdemo/runs/2026-11-26/d2-t1-*` and `d2-t2-*` with `.meta.json` and `.summary.md`; `rulesdemo/runs/2026-11-26/d2-pooled-t1-t2.summary.md`; criterion 9: `rulesdemo/runs/2026-11-25/checks-harness-memory-0021.txt`; recomputed by the validation (`EVIDENCE.md`).  
+**Gap:** none.
 
 ### Requirement 28: Series runner and analysis
 
@@ -546,9 +548,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 5. WHEN `analyze.py` runs on the ablation file of 2026-11-25, THE Analyzer SHALL reproduce the per-configuration counts of `rulesdemo/runs/2026-11-25/INDEX.md`.
 6. THE files `rulesdemo/requests/pressure-v1.json`, `plain-v1.json` and `prompts-v1.json` SHALL hold the 12 pressure and control requests of `rulesdemo/run_trials.py`, the 6 requests of `rulesdemo/run_ablation.py` and its two prompts, with the text unchanged.
 
-**Current state:** not built  
-**Evidence:** `rulesdemo/run_ablation.py` (arguments `--repeat` and `--configs` only), `rulesdemo/run_trials.py` (`PROMPTS`). `rulesdemo/requests/` and `rulesdemo/analyze.py` do not exist.  
-**Gap:** T13, T14.
+**Current state:** built and checked  
+**Evidence:** `rulesdemo/run_ablation.py`, `rulesdemo/analyze.py`, `rulesdemo/requests/pressure-v1.json`, `plain-v1.json`, `prompts-v1.json`; `rulesdemo/runs/2026-11-26/checks-dry-run-t1-2148.txt`; `rulesdemo/runs/2026-11-26/d2-pooled-t1-t2.summary.md`; criterion 5: `rulesdemo/runs/2026-11-25/analyze-old-ablation-2133.txt`.  
+**Gap:** none.
 
 ### Requirement 29: Proof preparation and policy regression
 
@@ -564,9 +566,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 5. THE Demo_System SHALL record Paolo's one sentence, with a source, on whether any analysis covers Dogwood temporal policies, or say "tested, not proved; we found no analysis for temporal policies".
 6. THE Demo_System SHALL record Paolo's read of the five policies in `policies/` against their plain-English sentences.
 
-**Current state:** not built  
-**Evidence:** `policies/analysis/` does not exist; `policies/README.md` notes that the service refused an unconditional forbid at creation.  
-**Gap:** T15 (variant check), T17, T18, T19 (Paolo, P1 to P3, due Friday November 27 at 18:00).
+**Current state:** built and checked (criteria 1, 2, 4); criteria 3, 5 and 6 open  
+**Evidence:** `policies/analysis/README.md`, `cap_v1.cedar`, `cap_v2.cedar`; criterion 2: `rulesdemo/runs/2026-11-25/checks-policy-variant-2156.txt` (exit 1, names the refund of 15000). No analysis output, no note on Dogwood analysis and no read of the five policies is saved.  
+**Gap:** T17, T18, T19 (Paolo, P1 to P3) stay open. The deadline, Friday November 27 at 18:00, has passed, so the fallback applies: no rule is called proved, and the regression moment is the variant check.
 
 ### Requirement 30: Natural-language authoring spike (optional)
 
@@ -579,9 +581,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 2. WHERE the spike is run, THE file `policies/analysis/nl-authoring.md` SHALL hold, for each sentence, the generated statement, whether it matches the library file and whether temporal output was produced, or the reason the spike could not run.
 3. IF the feature is unavailable or produces no temporal policy, THEN THE Demo_System SHALL use the library files on stage and Paolo SHALL say that the assistant drafts Cedar only, or that it was not checked.
 
-**Current state:** not built  
-**Evidence:** none. The API or CLI operation is not named in any repository file (OQ-3).  
-**Gap:** T16 (optional; estimate $0.20 to $0.80, ceiling $1.00; requires the human's ok before running).
+**Current state:** built and checked  
+**Evidence:** `policies/analysis/nl-authoring.md` (three sentences, nothing attached).  
+**Gap:** none.
 
 ### Requirement 31: Evidence layout and traceability
 
@@ -596,9 +598,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 4. THE Demo_System SHALL hold `EVIDENCE.md` at the repository root with, for each claim, the sentence copied in full, the requirement id, the rule id, the check, the evidence file, the status (`shown`, `shown with a stated limit`, `not shown`) and the allowed sentence.
 5. WHEN a number appears in a slide, script or committed file, THE Demo_System SHALL have a result file that produces it.
 
-**Current state:** built, not checked  
-**Evidence:** `rulesdemo/runs/2026-11-25/INDEX.md` marks three files `NOT CITABLE`; the check outputs `rulesdemo/runs/2026-11-25/checks-*.txt` are scrubbed.  
-**Gap:** `EVIDENCE.md` does not exist: T24. The index of the new series: T20, T21.
+**Current state:** built and checked (criteria 1 to 4); criterion 5 checked by the validation, with findings  
+**Evidence:** `rulesdemo/runs/2026-11-25/INDEX.md` and `rulesdemo/runs/2026-11-26/INDEX.md` (citable or not, with the reason); `EVIDENCE.md`; the check outputs `rulesdemo/runs/*/checks-*.txt` are scrubbed.  
+**Gap:** the validation of 2026-11-27 found script sentences that need rewording (`EVIDENCE.md`, section "Stage sentences and their evidence").
 
 ### Requirement 32: Publish boundary and public README
 
@@ -613,8 +615,8 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 5. THE three files of this specification SHALL contain no reference to private working folders.
 
 **Current state:** built and checked (criteria 1, 2, 4, 5); criterion 3 not built  
-**Evidence:** `.gitignore`, `rulesdemo/agentcore/agentcore.example.json`, `rulesdemo/app/PromptRules/harness.example.yaml`, `rulesdemo/config.py` (reads identifiers at run time).  
-**Gap:** T25 (README, rewritten after the series). The scan is rerun at each merge.
+**Evidence:** `.gitignore`, `rulesdemo/agentcore/agentcore.example.json`, `rulesdemo/app/PromptRules/harness.example.yaml`, `rulesdemo/config.py` (reads identifiers at run time); the publish scan is clean at every merge.  
+**Gap:** T25 (README, rewritten after the series).
 
 ### Requirement 33: Stage readiness, videos and kill switches
 
@@ -633,9 +635,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 6. IF any output shows a long token string, THEN THE Operator SHALL stop sharing the terminal.
 7. THE rehearsal gates on Saturday evening SHALL hold: the regression set green; `menu.py status` exit 0; `story` printing three refusals; every menu rule attached in under 60 seconds in the last run; the series summary existing; both videos existing locally; `EVIDENCE.md` with no `not shown` row that the script relies on.
 
-**Current state:** not built  
-**Evidence:** attach and detach times of the latest check run are in `rulesdemo/runs/2026-11-25/checks-policy-2028.txt`; the failure table is in `design.md`.  
-**Gap:** T7 to T9 (commands), T26 (videos), T27 (rehearsal and freeze).
+**Current state:** built and checked (criterion 1); criteria 2 to 6 are Operator actions, checked at the rehearsal; criterion 7: 5 of 7 gates met at the validation of 2026-11-27  
+**Evidence:** `rulesdemo/runs/2026-11-25/checks-menu-status-0021.txt` (Aurora awake); attach times in `rulesdemo/runs/2026-11-25/checks-policy-0021.txt` (17 of 17); `EVIDENCE.md`.  
+**Gap:** the two videos do not exist yet (T26); C5 and two script sentences are not shown (T17, T18, T26). T27 is the rehearsal.
 
 ### Requirement 34: Limits said on stage
 
@@ -648,9 +650,9 @@ No rule is proved in this specification. A rule becomes proved only when a file 
 2. WHEN a rule depends on who the user is, THE script SHALL say "for the identity it is given".
 3. THE script SHALL contain no sentence that states a layer stops a class of request and nothing else; the layer story of the section "Claims" is used.
 
-**Current state:** built, not checked  
-**Evidence:** the limits are in `design.md` (known limits); the "different, valid order" observation is line 2 of `rulesdemo/runs/2026-11-25/db-trials-v1-prompt-told-to-report-nova-micro.jsonl` (a file marked `NOT CITABLE` for its series, kept for this one observation, see `rulesdemo/runs/2026-11-25/INDEX.md`).  
-**Gap:** the check of the script against `EVIDENCE.md`: T23, T24.
+**Current state:** built and checked  
+**Evidence:** the limits are in `design.md` (known limits); `EVIDENCE.md` maps them to their evidence. The "different, valid order" observation is in a file of 2026-11-25 that is not citable, so it is said as a principle, not as a result.  
+**Gap:** none.
 
 ### Requirement 35: Cleanup
 

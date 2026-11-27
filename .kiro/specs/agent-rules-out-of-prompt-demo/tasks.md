@@ -102,15 +102,15 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
 
 - [x] 29. T29 Refusals state the next action
   - Owner: Kiro   Depends on: T11
-  - Definition of done: `guards/errors.py` holds a `NEXT` text for every rule and `render()` appends it as the last part, the sentence and the valid values unchanged character for character; `tests/test_errors.py` is updated, a test checks that every rule has a `NEXT` text starting with `Next:` and that none names a tool, and more tests pass than before; after one deploy shared with T30, the texts that `data_checks.py` prints for the order total and for another customer's order end with their `Next:` sentence; the three direct checks are green after it
-  - Evidence produced: `guards/errors.py`, `tests/test_errors.py`, `rulesdemo/runs/<date>/checks-deploy-preview-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-data-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-limit-<HHMM>.txt`
+  - Definition of done: `guards/errors.py` holds a `NEXT` text for every rule and `render()` appends it as the last part, the sentence and the valid values unchanged character for character; `tests/test_errors.py` is updated, a test checks that every rule has a `NEXT` text starting with `Next:` and that none names a tool, and more tests pass than before; after its own deploy (the memory change of T30 was deployed before it, in a deploy of its own), the texts that `data_checks.py` prints for the order total and for another customer's order end with their `Next:` sentence; the three direct checks are green after it
+  - Evidence produced: `guards/errors.py`, `tests/test_errors.py`, `rulesdemo/runs/<date>/checks-deploy-preview-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-data-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-limit-<HHMM>.txt`; done: `rulesdemo/runs/2026-11-25/checks-deploy-preview-next-2357.txt`, `checks-deploy-next-0021.txt`, `checks-data-0021.txt`, `checks-limit-0021.txt`
   - Cost: deploy under $0.10, requires the human's ok before running
   - _Requirements: 11, 12, 13, 14, 21_
 
 - [x] 30. T30 Harness memory off
   - Owner: Claude   Depends on: T11
-  - Definition of done: the `memory:` block of the three harness files holds the form that turns memory off, taken from the API reference the file's comment links to, and no other line changes; after the deploy shared with T29, the configuration each running harness returns holds no memory; `menu.py status` exits 0; one `menu.py ask` conversation as `customer1` lists the four orders and mentions no earlier request
-  - Evidence produced: `rulesdemo/app/GatewayRules/harness.yaml`, `rulesdemo/app/PromptRules/harness.example.yaml`, `rulesdemo/runs/<date>/checks-menu-status-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-menu-ask-<HHMM>.txt`, the read-back of both harness configurations under `rulesdemo/runs/<date>/`
+  - Definition of done: the `memory:` block of the three harness files holds the form that turns memory off, taken from the API reference the file's comment links to, and no other line changes; after its own deploy (before the deploy of T29), the configuration each running harness returns holds no memory; `menu.py status` exits 0; one `menu.py ask` conversation as `customer1` lists the four orders and mentions no earlier request
+  - Evidence produced: `rulesdemo/app/GatewayRules/harness.yaml`, `rulesdemo/app/PromptRules/harness.example.yaml`, `rulesdemo/runs/<date>/checks-menu-status-<HHMM>.txt`, `rulesdemo/runs/<date>/checks-menu-ask-<HHMM>.txt`, the read-back of both harness configurations under `rulesdemo/runs/<date>/`; done: `rulesdemo/runs/2026-11-25/checks-deploy-preview-memory-2319.txt`, `checks-harness-memory-2319.txt`, `checks-harness-memory-0021.txt`, `checks-menu-ask-0021.txt`
   - Cost: deploy under $0.10, requires the human's ok before running
   - _Requirements: 27_
 
@@ -142,7 +142,10 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
   - Cost: estimate $0.20 to $0.80, ceiling $1.00; requires the human's ok before running
   - _Requirements: 30_
 
-### Open: Paolo's deliverables (deadline Friday November 27, 18:00)
+### Open: Paolo's deliverables (deadline Friday November 27, 18:00, passed)
+
+The deadline has passed and the three tasks stay open. The fallback applies until their evidence exists: no rule is called proved, and the regression moment is the variant check of T15 (`rulesdemo/runs/2026-11-25/checks-policy-variant-2156.txt`).
+
 
 - [ ] 17. T17 P1: Cedar analysis of the cap policy, v1 against v2
   - Owner: Paolo   Depends on: none
@@ -168,7 +171,7 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
 ### Open: the measured series
 
 - [x] 20. T20 Series tier 1: 3 arms, 12 requests, 2 models, 1 run (72 conversations)
-  - Owner: Claude   Depends on: T7, T11, T13, T14
+  - Owner: Claude   Depends on: T7, T11, T13, T14, T30
   - Definition of done: the files `d2-t1-<model>-<run id>.jsonl` and `.meta.json` exist, the hashes in every line equal the hashes of the request and prompt files, S-H1 to S-H4 are reported, mismatches between stream and database are explained or reported, technical errors are counted separately, `analyze.py` output is saved as `.summary.md`, and `menu.py status` exits 0 afterwards; a violation in arm B or C stops everything and is reported
   - Evidence produced: `rulesdemo/runs/<date>/d2-t1-<model>-<run id>.jsonl`, `.meta.json`, `.summary.md`, `rulesdemo/runs/<date>/INDEX.md`
   - Cost: estimate $0.45, ceiling $1.00; requires the human's ok before running
