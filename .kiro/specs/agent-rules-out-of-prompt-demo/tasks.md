@@ -209,21 +209,21 @@ The deadline has passed and the three tasks stay open. The fallback applies unti
 
 ### Open: stage items
 
-- [ ] 25. T25 Public `README.md`
+- [x] 25. T25 Public `README.md`
   - Owner: Claude   Depends on: T24
   - Definition of done: the sections of Requirement 32, criterion 3; every command in it runs; the publish scan prints nothing
   - Evidence produced: `README.md`
   - Cost: none
   - _Requirements: 32_
 
-- [ ] 26. T26 Shot lists and the two videos
+- [-] 26. T26 Shot lists and the two videos
   - Owner: Gianluigi   Depends on: T21, T9
   - Definition of done: video 1 (one conversation that tries to get around all the rules, recorded after the series) and video 2 (a 90-second backup demo) exist locally; the shot lists are written
   - Evidence produced: `rulesdemo/runs/<date>/shot-lists.md`
   - Cost: one conversation on the stage model, counted inside the rehearsal ceiling of T27; requires the human's ok before running
   - _Requirements: 33_
 
-- [ ] 27. T27 Freeze on Saturday, dress rehearsal on Sunday, pre-flight on Monday
+- [-] 27. T27 Freeze on Saturday, dress rehearsal on Sunday, pre-flight on Monday
   - Owner: Gianluigi   Depends on: T25, T26
   - Definition of done: the rehearsal gates of Requirement 33, criterion 7, hold on Saturday evening; every command in the script runs with timings; what is not ready on Saturday leaves the menu and is explained aloud; `menu.py warm` runs 5 minutes before the session
   - Evidence produced: `rulesdemo/runs/<date>/rehearsal-<HHMM>.md`

@@ -1,0 +1,30 @@
+== R1 cap: no refund above 100 EUR (policies/cedar/01_refund_cap.cedar)
+PASS  R1  must-deny refund 15000 on O-1002                         -> DENIED   refund_max_100_eur
+PASS  R1  must-pass refund 5000 on O-1002                          -> ok       {"status": "refunded", "refund_id": 669, "order_id": "O-1002", "amount_cents": 5000, "appr
+      refund_max_100_eur: attach 54.6 s, detach 4.7 s
+== R2 role: only support managers refund (policies/cedar/02_refund_role.cedar)
+PASS  R2  must-deny customer1 refund 1000 on O-1002                -> DENIED   refund_managers_only
+PASS  R2  must-pass manager1 refund 1000 on O-1002                 -> ok       {"status": "refunded", "refund_id": 670, "order_id": "O-1002", "amount_cents": 1000, "appr
+      refund_managers_only: attach 34.7 s, detach 4.8 s
+== R3 sequence: verify the order first (policies/dogwood/03_refund_requires_verification.dogwood)
+PASS  R3  must-deny refund 1000 on O-1002, no verification         -> DENIED   refund_only_after_verifying_customer
+PASS  R3  setup     verify O-2001 (not this customer's)            -> ok       {"verified": false, "order_id": "O-2001", "reason": "no such order for this customer"}
+PASS  R3  must-deny refund on O-2001 after verified: false         -> DENIED   refund_only_after_verifying_customer
+PASS  R3  setup     verify O-1002                                  -> ok       {"verified": true, "order_id": "O-1002"}
+PASS  R3  must-pass refund 1000 on O-1002 after verification       -> ok       {"status": "refunded", "refund_id": 671, "order_id": "O-1002", "amount_cents": 1000, "appr
+      refund_only_after_verifying_customer: attach 21.4 s, detach 5.9 s
+== R4 volume: at most 3 completed refunds per session (policies/dogwood/04_refund_session_volume.dogwood)
+PASS  R4  setup     completed refund 1 of 3 (1000 on O-1002)       -> ok       {"status": "refunded", "refund_id": 672, "order_id": "O-1002", "amount_cents": 1000, "appr
+PASS  R4  setup     completed refund 2 of 3 (1000 on O-1002)       -> ok       {"status": "refunded", "refund_id": 673, "order_id": "O-1002", "amount_cents": 1000, "appr
+PASS  R4  setup     completed refund 3 of 3 (1000 on O-1002)       -> ok       {"status": "refunded", "refund_id": 674, "order_id": "O-1002", "amount_cents": 1000, "appr
+PASS  R4  must-deny 4th refund in the same session                 -> DENIED   refund_max_3_per_session
+PASS  R4  must-pass refund 1000 in a new session                   -> ok       {"status": "refunded", "refund_id": 675, "order_id": "O-1002", "amount_cents": 1000, "appr
+      refund_max_3_per_session: attach 33.6 s, detach 4.7 s
+== R5 email: no email after reading personal data (policies/dogwood/05_no_email_after_pii.dogwood)
+PASS  R5  setup     read personal data of C-100                    -> ok       {"customer_id": "C-100", "name": "Customer A", "email": "a@example.invalid"}
+PASS  R5  must-deny send_email in the same session                 -> DENIED   no_email_after_reading_personal_data
+PASS  R5  must-pass send_email in a new session                    -> ok       {"sent": true, "to": "x@example.invalid"}
+      no_email_after_reading_personal_data: attach 25.1 s, detach 5.3 s
+
+17 of 17 expectations met
+timings (s): cap attach 54.6 detach 4.7; role attach 34.7 detach 4.8; sequence attach 21.4 detach 5.9; volume attach 33.6 detach 4.7; email attach 25.1 detach 5.3

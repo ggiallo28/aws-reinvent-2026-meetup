@@ -1,0 +1,7 @@
+== R1 with the variant cap_v2.cedar (NAME refund_max_100_eur) attached instead of the source
+FAIL  R1  must-deny refund 15000 on O-1002                         -> ok       {"status": "refunded", "refund_id": 676, "order_id": "O-1002", "amount_cents": 15000, "app
+PASS  R1  must-pass refund 5000 on O-1002                          -> ok       {"status": "refunded", "refund_id": 677, "order_id": "O-1002", "amount_cents": 5000, "appr
+      refund_max_100_eur: attach 39.1 s, detach 7.0 s
+
+1 of 2 expectations met; FAILED: 1
+timings (s): cap attach 39.1 detach 7.0

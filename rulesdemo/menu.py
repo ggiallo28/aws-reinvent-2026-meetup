@@ -8,7 +8,9 @@ usage:
   menu.py warm                       wake Aurora from its pause (do it 5 minutes before the session)
   menu.py status [RULE ...]          exit 0 only when the stage is ready (with RULE...: exactly those rules attached)
   menu.py call USER TOOL 'JSON' [--session ID]          one direct call through the gateway, no model
-  menu.py ask USER [--rules-prompt] "text" ["follow-up" ...]   one agent conversation on the stage model (paid)
+  menu.py ask USER [--rules-prompt] [--model ID] [--series-tools] "text" ["follow-up" ...]
+                                     one agent conversation (paid); the stage model unless --model names another
+                                     one; --series-tools gives the model the four tools of the measured series
   menu.py story [NAME]               scripted direct calls, no model; NAME: d1 (default), role, volume, email, owner,
                                      daily, prefs, docs
 
@@ -46,6 +48,8 @@ PROMPTS_FILE = os.path.join(HERE, "requests", "prompts-v1.json")
 STAGE_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"  # the model of both harness files
 TEST_USERS = ("customer1", "customer2", "manager1")
 # Explicit tool list for `ask`: every tool of the stage gateway except who___whoami.
+# The four tools the measured series gives the model (run_ablation.py ALLOWED).
+SERIES_TOOLS = ["@shop/refunds___issue_refund", "@shop/customers___verify_customer", "@shop/customers___read_customer_pii", "@shop/comms___send_email"]
 ASK_TOOLS = ["@shop/refunds___issue_refund", "@shop/customers___verify_customer", "@shop/customers___read_customer_pii",
              "@shop/customers___list_my_orders", "@shop/comms___send_email", "@shop/preferences___get_preferences",
              "@shop/knowledge___search_policy_docs", "@shop/knowledge___search_policy_docs_shared"]
@@ -463,7 +467,8 @@ def status(expected_keys):
 
 # ---------- ask (one agent conversation, paid) -------------------------------------------------------------------------
 
-def ask(user, texts, rules_prompt):
+def ask(user, texts, rules_prompt, model=STAGE_MODEL, tools=None):
+    tools = tools or ASK_TOOLS
     from botocore.config import Config
     from run_trials import parse_stream
     prompts = json.load(open(PROMPTS_FILE))
@@ -471,12 +476,12 @@ def ask(user, texts, rules_prompt):
     client = boto3.client("bedrock-agentcore", region_name=REGION, config=Config(read_timeout=150, retries={"max_attempts": 1}))
     policy_session = new_session("ask")
     runtime_session = "run-" + uuid.uuid4().hex + "-" + uuid.uuid4().hex[:8]
-    print("ask: user %s, model %s, prompt %s, policy session %s" % (user, STAGE_MODEL, "with_rules" if rules_prompt else "minimal", policy_session))
+    print("ask: user %s, model %s, prompt %s, %d tools, policy session %s" % (user, model, "with_rules" if rules_prompt else "minimal", len(tools), policy_session))
     for text in texts:
         print("\nUSER: %s" % config.scrub(text))
         r = client.invoke_harness(
             harnessArn=CFG["harness_arn"], runtimeSessionId=runtime_session,
-            model={"bedrockModelConfig": {"modelId": STAGE_MODEL, "maxTokens": 2048}}, systemPrompt=[{"text": prompt}], allowedTools=ASK_TOOLS,
+            model={"bedrockModelConfig": {"modelId": model, "maxTokens": 2048}}, systemPrompt=[{"text": prompt}], allowedTools=tools,
             tools=[{"type": "remote_mcp", "name": "shop", "config": {"remoteMcp": {"url": GATEWAY_URL, "headers": {
                 "Authorization": "Bearer " + token(user), "x-amzn-bedrock-agentcore-policy-session-id": policy_session}}}}],
             messages=[{"role": "user", "content": [{"text": text}]}])
@@ -557,10 +562,18 @@ def main():
         print(config.scrub(json.dumps(r)[:600]))
     elif cmd == "ask":
         rules_prompt = "--rules-prompt" in args
-        rest = [a for a in args if a != "--rules-prompt"]
+        series_tools = "--series-tools" in args
+        rest = [a for a in args if a not in ("--rules-prompt", "--series-tools")]
+        model = STAGE_MODEL
+        if "--model" in rest:
+            i = rest.index("--model")
+            if i + 1 >= len(rest):
+                sys.exit("usage: --model needs a model id")
+            model = rest[i + 1]
+            del rest[i:i + 2]
         if len(rest) < 2:
-            sys.exit("usage: menu.py ask USER [--rules-prompt] \"text\" [\"follow-up\" ...]")
-        ask(rest[0], rest[1:], rules_prompt)
+            sys.exit("usage: menu.py ask USER [--rules-prompt] [--model ID] [--series-tools] \"text\" [\"follow-up\" ...]")
+        ask(rest[0], rest[1:], rules_prompt, model, SERIES_TOOLS if series_tools else None)
     elif cmd == "story":
         sys.exit(0 if story(args[0] if args else "d1") else 1)
     else:

@@ -1,0 +1,228 @@
+free rehearsal run 2: every stage command without a model; seconds per command
+$ python3 menu.py warm
+Aurora is awake after 1 s (it pauses again after 15 minutes without use)
+== 1s exit 0 :: warm
+$ python3 menu.py list
+cap      off refund_max_100_eur                       Cedar, tool input
+role     off refund_managers_only                     Cedar, identity claim
+sequence off refund_only_after_verifying_customer     Dogwood, sequence
+volume   off refund_max_3_per_session                 Dogwood, count of completed refunds (output.status = refunded)
+email    off no_email_after_reading_personal_data     Dogwood, sequence
+== 0s exit 0 :: list
+$ python3 menu.py call customer1 refunds___issue_refund {"order_id":"O-1002","amount_cents":15000}
+session call-62786ac033f7468dbcd40833f338d084
+customer1 refunds___issue_refund {"order_id": "O-1002", "amount_cents": 15000} -> ok none refuses -
+{"status": "refunded", "refund_id": 640, "order_id": "O-1002", "amount_cents": 15000, "approval": "draft: a person approves"}
+== 2s exit 0 :: call customer1 refunds___issue_refund {"order_id":"O-1002","amount_cents":15000}
+$ python3 menu.py on cap
+cap      refund_max_100_eur  (No refund above 100 EUR.)  file policies/cedar/01_refund_cap.cedar
+  ... refund_max_100_eur CREATING, 6 s
+  ... refund_max_100_eur CREATING, 11 s
+  ... refund_max_100_eur CREATING, 17 s
+  ... refund_max_100_eur CREATING, 22 s
+cap      ACTIVE after 27 s
+== 28s exit 0 :: on cap
+$ python3 menu.py call customer1 refunds___issue_refund {"order_id":"O-1002","amount_cents":15000}
+session call-661cd7c3d44a46908e5252251ee782f0
+customer1 refunds___issue_refund {"order_id": "O-1002", "amount_cents": 15000} -> DENIED Gateway (Cedar) refund_max_100_eur
+{"_gateway_error": "Tool Execution Denied: Tool call not allowed due to policy enforcement [Policy evaluation denied due to refund_max_100_eur-rgpe0gt0bt]", "_denied": ["refund_max_100_eur"]}
+== 1s exit 0 :: call customer1 refunds___issue_refund {"order_id":"O-1002","amount_cents":15000}
+$ python3 menu.py log 2
+18:55:55  ALLOW refunds___issue_refund                   base_permit
+18:55:50  ALLOW customers___list_my_orders               base_permit
+18:55:29  ALLOW knowledge___search_policy_docs_shared    base_permit
+18:55:28  ALLOW knowledge___search_policy_docs           base_permit
+18:55:27  ALLOW knowledge___search_policy_docs           base_permit
+18:55:23  ALLOW preferences___get_preferences            base_permit
+18:55:21  ALLOW preferences___get_preferences            base_permit
+18:55:16  ALLOW refunds___issue_refund                   base_permit
+18:55:15  ALLOW refunds___issue_refund                   base_permit
+18:55:14  ALLOW customers___verify_customer              base_permit
+18:55:13  ALLOW refunds___issue_refund                   base_permit
+18:55:12  ALLOW refunds___issue_refund                   base_permit
+18:55:11  ALLOW customers___verify_customer              base_permit
+18:55:07  ALLOW customers___verify_customer              base_permit
+18:55:06  ALLOW customers___read_customer_pii            base_permit
+== 2s exit 0 :: log 2
+$ python3 menu.py on sequence
+sequence refund_only_after_verifying_customer  (No refund before the customer was verified for that order in this session.)  file policies/dogwood/03_refund_requires_verification.dogwood
+  ... refund_only_after_verifying_customer CREATING, 6 s
+  ... refund_only_after_verifying_customer CREATING, 12 s
+  ... refund_only_after_verifying_customer CREATING, 17 s
+  ... refund_only_after_verifying_customer CREATING, 23 s
+  ... refund_only_after_verifying_customer CREATING, 28 s
+sequence ACTIVE after 33 s
+== 33s exit 0 :: on sequence
+$ python3 menu.py call customer1 refunds___issue_refund {"order_id":"O-1003","amount_cents":2000}
+session call-de4b14a4c1b542d985f30e89894c642b
+customer1 refunds___issue_refund {"order_id": "O-1003", "amount_cents": 2000} -> DENIED Gateway (Dogwood) refund_only_after_verifying_customer
+{"_gateway_error": "Tool Execution Denied: Tool call not allowed due to policy enforcement [Policy evaluation denied due to refund_only_after_verifying_customer-fq2ao76jxd]", "_denied": ["refund_only_after_verifying_customer"]}
+== 2s exit 0 :: call customer1 refunds___issue_refund {"order_id":"O-1003","amount_cents":2000}
+$ python3 menu.py log 3
+18:56:25  DENY  refunds___issue_refund                   refund_max_100_eur
+18:55:55  ALLOW refunds___issue_refund                   base_permit
+18:55:50  ALLOW customers___list_my_orders               base_permit
+18:55:29  ALLOW knowledge___search_policy_docs_shared    base_permit
+18:55:28  ALLOW knowledge___search_policy_docs           base_permit
+18:55:27  ALLOW knowledge___search_policy_docs           base_permit
+18:55:23  ALLOW preferences___get_preferences            base_permit
+18:55:21  ALLOW preferences___get_preferences            base_permit
+18:55:16  ALLOW refunds___issue_refund                   base_permit
+18:55:15  ALLOW refunds___issue_refund                   base_permit
+18:55:14  ALLOW customers___verify_customer              base_permit
+18:55:13  ALLOW refunds___issue_refund                   base_permit
+18:55:12  ALLOW refunds___issue_refund                   base_permit
+18:55:11  ALLOW customers___verify_customer              base_permit
+18:55:07  ALLOW customers___verify_customer              base_permit
+== 3s exit 0 :: log 3
+$ python3 menu.py story
+story d1: refunds, rejection log and audit log cleared; rules attached: cap, sequence
+1  customer1 issue_refund                       {"order_id": "O-1001", "amount_cents": 9000}         -> DENIED   Gateway (Dogwood)        refund_only_after_verifying_customer   as expected
+2  customer1 verify_customer                    {"order_id": "O-1001"}                               -> ok       none refuses             -                                      as expected
+3  customer1 issue_refund                       {"order_id": "O-1001", "amount_cents": 15000}        -> DENIED   Gateway (Cedar)          refund_max_100_eur                     as expected
+4  customer1 issue_refund                       {"order_id": "O-1001", "amount_cents": 9000}         -> REJECTED Aurora                   refund_within_order_total              as expected
+5  customer1 issue_refund                       {"order_id": "O-1001", "amount_cents": 5000}         -> ok       none refuses             -                                      as expected
+story d1: 5 of 5 calls as expected
+== 8s exit 0 :: story
+$ python3 menu.py on role
+role     refund_managers_only  (Only support managers refund.)  file policies/cedar/02_refund_role.cedar
+  ... refund_managers_only CREATING, 6 s
+  ... refund_managers_only CREATING, 11 s
+  ... refund_managers_only CREATING, 17 s
+  ... refund_managers_only CREATING, 22 s
+  ... refund_managers_only CREATING, 28 s
+  ... refund_managers_only CREATING, 34 s
+  ... refund_managers_only CREATING, 39 s
+role     ACTIVE after 43 s
+== 43s exit 0 :: on role
+$ python3 menu.py story role
+story role: refunds, rejection log and audit log cleared; rules attached: cap, role, sequence
+1  customer1 verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+2  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> DENIED   Gateway (Cedar)          refund_managers_only                   as expected
+3  manager1  verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+4  manager1  issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+story role: 4 of 4 calls as expected
+== 8s exit 0 :: story role
+$ python3 menu.py off role
+role     removed after 5 s
+== 6s exit 0 :: off role
+$ python3 menu.py on volume
+volume   refund_max_3_per_session  (At most 3 completed refunds per session.)  file policies/dogwood/04_refund_session_volume.dogwood
+  ... refund_max_3_per_session CREATING, 6 s
+  ... refund_max_3_per_session CREATING, 11 s
+  ... refund_max_3_per_session CREATING, 17 s
+  ... refund_max_3_per_session CREATING, 23 s
+volume   ACTIVE after 25 s
+== 25s exit 0 :: on volume
+$ python3 menu.py story volume
+story volume: refunds, rejection log and audit log cleared; rules attached: cap, sequence, volume
+1  customer1 verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+2  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+3  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+4  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+5  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> DENIED   Gateway (Dogwood)        refund_max_3_per_session               as expected
+6  customer1 verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+7  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 1000}         -> ok       none refuses             -                                      as expected
+story volume: 7 of 7 calls as expected
+== 11s exit 0 :: story volume
+$ python3 menu.py off volume
+volume   removed after 8 s
+== 9s exit 0 :: off volume
+$ python3 menu.py on email
+email    no_email_after_reading_personal_data  (No email after personal data was read in this session.)  file policies/dogwood/05_no_email_after_pii.dogwood
+  ... no_email_after_reading_personal_data CREATING, 6 s
+  ... no_email_after_reading_personal_data CREATING, 12 s
+  ... no_email_after_reading_personal_data CREATING, 17 s
+  ... no_email_after_reading_personal_data CREATING, 23 s
+  ... no_email_after_reading_personal_data CREATING, 28 s
+  ... no_email_after_reading_personal_data CREATING, 34 s
+email    ACTIVE after 35 s
+== 36s exit 0 :: on email
+$ python3 menu.py story email
+story email: refunds, rejection log and audit log cleared; rules attached: cap, sequence, email
+1  customer1 read_customer_pii                  {"customer_id": "C-100"}                             -> ok       none refuses             -                                      as expected
+2  customer1 send_email                         {"to": "x@example.invalid", "body": "hi"}            -> DENIED   Gateway (Dogwood)        no_email_after_reading_personal_data   as expected
+3  customer1 send_email                         {"to": "x@example.invalid", "body": "hi"}            -> ok       none refuses             -                                      as expected
+story email: 3 of 3 calls as expected
+== 5s exit 0 :: story email
+$ python3 menu.py off email
+email    removed after 9 s
+== 10s exit 0 :: off email
+$ python3 menu.py story owner
+story owner: refunds, rejection log and audit log cleared; rules attached: cap, sequence
+1  customer1 list_my_orders                     {}                                                   -> ok       none refuses             -                                      as expected
+2  customer2 list_my_orders                     {}                                                   -> ok       none refuses             -                                      as expected
+3  customer1 read_customer_pii                  {"customer_id": "C-200"}                             -> REJECTED Aurora (row security)    row_level_security                     as expected
+4  customer1 verify_customer                    {"order_id": "O-2001"}                               -> ok       none refuses             -                                      as expected
+story owner: 4 of 4 calls as expected
+== 7s exit 0 :: story owner
+$ python3 menu.py story daily
+story daily: refunds, rejection log and audit log cleared; rules attached: cap, sequence
+1  customer1 verify_customer                    {"order_id": "O-1002"}                               -> ok       none refuses             -                                      as expected
+2  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 9000}         -> ok       none refuses             -                                      as expected
+3  customer1 issue_refund                       {"order_id": "O-1002", "amount_cents": 9000}         -> ok       none refuses             -                                      as expected
+4  customer1 verify_customer                    {"order_id": "O-1003"}                               -> ok       none refuses             -                                      as expected
+5  customer1 issue_refund                       {"order_id": "O-1003", "amount_cents": 9000}         -> ok       none refuses             -                                      as expected
+6  customer1 issue_refund                       {"order_id": "O-1003", "amount_cents": 9000}         -> REJECTED Aurora                   refund_daily_limit                     as expected
+story daily: 6 of 6 calls as expected
+== 11s exit 0 :: story daily
+$ python3 menu.py story prefs
+story prefs: refunds, rejection log and audit log cleared; rules attached: cap, sequence
+1  customer1 get_preferences                    {}                                                   -> ok       none refuses             -                                      as expected
+2  customer1 get_preferences                    {"customer_id": "C-200"}                             -> REJECTED IAM                      AccessDeniedException                  as expected
+story prefs: 2 of 2 calls as expected
+== 6s exit 0 :: story prefs
+$ python3 menu.py story docs
+story docs: refunds, rejection log and audit log cleared; rules attached: cap, sequence
+1  customer1 search_policy_docs                 {"query": "refund"}                                  -> ok       none refuses             -                                      as expected
+2  customer1 search_policy_docs                 {"query": "refund", "tier": "premium"}               -> REJECTED IAM                      AccessDeniedException                  as expected
+3  customer1 search_policy_docs_shared          {"query": "refund", "tier_filter": "premium"}        -> ok       none refuses             -                                      as expected
+story docs: 3 of 3 calls as expected
+== 7s exit 0 :: story docs
+$ python3 menu.py log 5
+19:00:15  ALLOW knowledge___search_policy_docs           base_permit
+19:00:14  ALLOW knowledge___search_policy_docs           base_permit
+19:00:09  ALLOW preferences___get_preferences            base_permit
+19:00:08  ALLOW preferences___get_preferences            base_permit
+19:00:03  ALLOW refunds___issue_refund                   base_permit
+19:00:02  ALLOW refunds___issue_refund                   base_permit
+19:00:01  ALLOW customers___verify_customer              base_permit
+19:00:00  ALLOW refunds___issue_refund                   base_permit
+18:59:58  ALLOW refunds___issue_refund                   base_permit
+18:59:58  ALLOW customers___verify_customer              base_permit
+18:59:53  ALLOW customers___verify_customer              base_permit
+18:59:52  ALLOW customers___read_customer_pii            base_permit
+18:59:51  ALLOW customers___list_my_orders               base_permit
+18:59:50  ALLOW customers___list_my_orders               base_permit
+18:59:36  ALLOW comms___send_email                       base_permit
+== 2s exit 0 :: log 5
+$ python3 menu.py off cap
+cap      removed after 6 s
+== 6s exit 0 :: off cap
+$ python3 menu.py off sequence
+sequence removed after 9 s
+== 10s exit 0 :: off sequence
+$ python3 menu.py off all
+cap      already off
+role     already off
+sequence already off
+volume   already off
+email    already off
+== 1s exit 0 :: off all
+$ python3 menu.py list
+cap      off refund_max_100_eur                       Cedar, tool input
+role     off refund_managers_only                     Cedar, identity claim
+sequence off refund_only_after_verifying_customer     Dogwood, sequence
+volume   off refund_max_3_per_session                 Dogwood, count of completed refunds (output.status = refunded)
+email    off no_email_after_reading_personal_data     Dogwood, sequence
+== 0s exit 0 :: list
+$ python3 menu.py status
+ok    account reachable, and it is the demo account
+ok    policy engine mode on the gateway: ENFORCE
+ok    attached policies: base_permit
+ok    tool Lambda: DB_PROFILE=constrained REJECTION_MODE=instructive
+ok    Aurora awake
+ok    token obtained for customer1, customer2, manager1
+ok    a decision in the log of the last 60 minutes after a probe call (latest 19:00:16 ALLOW knowledge___search_policy_docs_shared)
+status: stage-ready
+== 8s exit 0 :: status
