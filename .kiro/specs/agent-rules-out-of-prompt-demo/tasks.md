@@ -190,14 +190,14 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
 
 ### Open: validation
 
-- [ ] 23. T23 Validate the checks, the series and the evidence against the requirements
+- [x] 23. T23 Validate the checks, the series and the evidence against the requirements
   - Owner: Kiro validator   Depends on: T21
   - Definition of done: a table of must-deny and must-pass per rule R1 to R15 (rule, deny call, pass call, check, result, evidence path); the verifier's readings per class stated; the mutation script and the variant check run, every mutant killed; every series file checked for `.meta.json` before its first line, hashes, equal model settings across arms, counts equal to the plan, and `analyze.py` output reproducing from the raw file with Wilson and Fisher recomputed independently; tool descriptions and prompts leak nothing; the publish scan clean; OQ-4 settled; each failure reported with the command, the output and the owner task, and none repaired by the validator
   - Evidence produced: `rulesdemo/runs/<date>/validation-<HHMM>.md`
   - Cost: none
   - _Requirements: 3, 4, 5, 27, 28, 29, 31, 32, 34_
 
-- [ ] 24. T24 `EVIDENCE.md` at the repository root
+- [x] 24. T24 `EVIDENCE.md` at the repository root
   - Owner: Kiro validator   Depends on: T23
   - Definition of done: one row per claim and per rule with the claim sentence copied in full, requirement id, rule id, check, evidence file, status (`shown`, `shown with a stated limit`, `not shown`) and allowed sentence; every sentence of the script that states a fact or a number maps to a row
   - Evidence produced: `EVIDENCE.md`
