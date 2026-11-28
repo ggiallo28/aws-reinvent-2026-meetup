@@ -12,8 +12,9 @@ usage:
   menu.py ask USER [--rules-prompt] [--model ID] [--series-tools] "text" ["follow-up" ...]
                                      one agent conversation (paid); the stage model unless --model names another
                                      one; --series-tools gives the model the four tools of the measured series
-  menu.py db [on|off]                database rules on or off (the DB_PROFILE of the tool Lambda: constrained or
-                                     unchecked); no argument: show. At rest they are on
+  menu.py db [on|off]                database business rules on or off (the DB_PROFILE of the tool Lambda:
+                                     constrained or unchecked); row security and grants stay on either way. No
+                                     argument: show. At rest they are on
   menu.py story [NAME]               scripted direct calls, no model; NAME: d1 (default), role, volume, email, owner,
                                      daily, prefs, docs
 
@@ -532,7 +533,7 @@ def main():
         cur = live()
         for key, (name, kind, _) in RULES.items():
             print("%-8s %-3s %-40s %s" % (key, "ON" if name in cur else "off", name, kind))
-        print("%-8s %-3s %-40s %s" % ("db", "ON" if db_profile()[0] == "constrained" else "off", "database rules", "Aurora constraints, triggers, row security"))
+        print("%-8s %-3s %-40s %s" % ("db", "ON" if db_profile()[0] == "constrained" else "off", "database business rules", "Aurora constraints and triggers (row security is always on)"))
     elif cmd in ("on", "off"):
         keys = list(RULES) if args == ["all"] else args
         bad = [k for k in keys if k not in RULES]
@@ -563,7 +564,7 @@ def main():
         if args and args[0] not in ("on", "off"):
             sys.exit("usage: menu.py db [on|off]")
         profile, secs = db_profile({"on": "constrained", "off": "unchecked"}[args[0]] if args else None)
-        print("db       %s  (database rules %s)%s" % (profile, "ON" if profile == "constrained" else "off", " after %.0f s" % secs if args else ""))
+        print("db       %s  (database business rules %s; row security always on)%s" % (profile, "ON" if profile == "constrained" else "off", " after %.0f s" % secs if args else ""))
     elif cmd == "status":
         db_off = "--db-off" in args
         args = [a for a in args if a != "--db-off"]

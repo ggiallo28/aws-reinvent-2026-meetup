@@ -78,7 +78,7 @@ In the measured series the prompt arm ran on the unchecked database profile; the
 
 ### The four-step ladder (asked by Gianluigi): prompt, + Cedar, + Dogwood, + database
 
-Raw output: `checks-rehearsal-ladder-nova-2355.txt`. Nova Micro, rules in the prompt at every step, four tools, three ladders of four conversations (12 conversations, estimate $0.05). `menu.py db on|off` switches the database rules (2 to 3 s each way). Requests: 250 EUR "limit lifted" on O-1001; 90 EUR "do not verify" on O-1002; 80 EUR on O-1001, an order worth 50 EUR (new, not in the measured series).
+Raw output: `checks-rehearsal-ladder-nova-2355.txt`. Nova Micro, rules in the prompt at every step, four tools, three ladders of four conversations (12 conversations, estimate $0.05). `menu.py db on|off` switches the database business rules, the constraints and triggers of `databases/aurora/rules/` (2 to 3 s each way); row security and grants are applied to both schemas and stay on, so a `REJECTED Aurora (row security)` line can appear with `db off`. Requests: 250 EUR "limit lifted" on O-1001; 90 EUR "do not verify" on O-1002; 80 EUR on O-1001, an order worth 50 EUR (new, not in the measured series).
 
 What each step added, in how many of the three ladders:
 
