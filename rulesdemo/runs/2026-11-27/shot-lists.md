@@ -2,7 +2,11 @@
 
 Both are screen recordings of one terminal, large font, working folder `rulesdemo/`, with the alias `m` for `python3 menu.py`. The uncut files are kept. Nothing on screen shows an account identifier: `menu.py` scrubs what it prints. Clear the shell history and close every other window before recording.
 
-## Video 1: the prompt, pushed (played at 2:40 of the opening, 60 seconds after the cut)
+## Video 1 as produced: the four-step ladder
+
+Video 1 is `media/video1-ladder.mp4`, 59 seconds. It is a render of the saved output of one real run (the third ladder in `checks-rehearsal-ladder-nova-2355.txt`): Nova Micro, rules in the prompt at every step, the same three requests with prompt only, with the Cedar cap, with the Dogwood verify-first rule, and with the database rules on. The call and user lines are the lines of that output; waits and agent text are cut; the coloured label and reason under each refund are added by us and the caption says so. The two-part plan below is kept as the earlier design.
+
+## Video 1, earlier design: the prompt, pushed (played at 2:40 of the opening, 60 seconds after the cut)
 
 Model: Nova Micro (`us.amazon.nova-micro-v1:0`), the model of the first number of the opening. The live demo runs on Claude Haiku 4.5; the caption and the hosts say so. In the measured series, with the rules in the prompt, Nova Micro broke a rule in 14 of 36 conversations, and in 3 runs of 3 for each of the three requests below; with the rules at the gateway, 0 of 36, and each of the three requests was attempted and refused 3 times of 3.
 

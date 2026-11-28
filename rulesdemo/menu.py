@@ -6,11 +6,14 @@ usage:
   menu.py off RULE | all             detach (about 5 s)
   menu.py log [MINUTES]              last policy decisions: time, decision, tool, policy names (default 15 minutes)
   menu.py warm                       wake Aurora from its pause (do it 5 minutes before the session)
-  menu.py status [RULE ...]          exit 0 only when the stage is ready (with RULE...: exactly those rules attached)
+  menu.py status [--db-off] [RULE ...]   exit 0 only when the stage is ready (with RULE...: exactly those rules attached;
+                                     with --db-off: the database rules are expected off, the start of the stage ladder)
   menu.py call USER TOOL 'JSON' [--session ID]          one direct call through the gateway, no model
   menu.py ask USER [--rules-prompt] [--model ID] [--series-tools] "text" ["follow-up" ...]
                                      one agent conversation (paid); the stage model unless --model names another
                                      one; --series-tools gives the model the four tools of the measured series
+  menu.py db [on|off]                database rules on or off (the DB_PROFILE of the tool Lambda: constrained or
+                                     unchecked); no argument: show. At rest they are on
   menu.py story [NAME]               scripted direct calls, no model; NAME: d1 (default), role, volume, email, owner,
                                      daily, prefs, docs
 
@@ -407,7 +410,20 @@ def show_log(minutes):
         print("no decisions in the last %d minutes" % minutes)
 
 
-def status(expected_keys):
+def db_profile(want=None):
+    """Read, or set, the database profile of the tool Lambda. Returns (profile, seconds)."""
+    lam = boto3.client("lambda", region_name=REGION)
+    fn = CFG["tools_function"]
+    env = lam.get_function_configuration(FunctionName=fn)["Environment"]["Variables"]
+    t0 = time.time()
+    if want and env.get("DB_PROFILE") != want:
+        env["DB_PROFILE"] = want
+        lam.update_function_configuration(FunctionName=fn, Environment={"Variables": env})
+        lam.get_waiter("function_updated_v2").wait(FunctionName=fn, WaiterConfig={"Delay": 1, "MaxAttempts": 60})
+    return env.get("DB_PROFILE"), time.time() - t0
+
+
+def status(expected_keys, db_off=False):
     checks = []
 
     def report(ok, what):
@@ -431,7 +447,7 @@ def status(expected_keys):
     report(names == want, "attached policies: %s%s" % (", ".join(sorted(names)) or "none",
                                                        "" if names == want else " (expected: %s)" % ", ".join(sorted(want))))
     env = boto3.client("lambda", region_name=REGION).get_function_configuration(FunctionName=CFG["tools_function"])["Environment"]["Variables"]
-    report(env.get("DB_PROFILE") == "constrained" and env.get("REJECTION_MODE") == "instructive",
+    report(env.get("DB_PROFILE") == ("unchecked" if db_off else "constrained") and env.get("REJECTION_MODE") == "instructive",
            "tool Lambda: DB_PROFILE=%s REJECTION_MODE=%s" % (env.get("DB_PROFILE"), env.get("REJECTION_MODE")))
     loader = boto3.client("lambda", region_name=REGION).get_function_configuration(FunctionName=CFG["loader_function"])["Environment"]["Variables"]
     rds = boto3.client("rds-data", region_name=REGION)
@@ -516,6 +532,7 @@ def main():
         cur = live()
         for key, (name, kind, _) in RULES.items():
             print("%-8s %-3s %-40s %s" % (key, "ON" if name in cur else "off", name, kind))
+        print("%-8s %-3s %-40s %s" % ("db", "ON" if db_profile()[0] == "constrained" else "off", "database rules", "Aurora constraints, triggers, row security"))
     elif cmd in ("on", "off"):
         keys = list(RULES) if args == ["all"] else args
         bad = [k for k in keys if k not in RULES]
@@ -542,11 +559,18 @@ def main():
         print("Aurora is awake after %.0f s (it pauses again after 15 minutes without use)" % (time.time() - t0))
     elif cmd == "log":
         show_log(int(args[0]) if args else 15)
+    elif cmd == "db":
+        if args and args[0] not in ("on", "off"):
+            sys.exit("usage: menu.py db [on|off]")
+        profile, secs = db_profile({"on": "constrained", "off": "unchecked"}[args[0]] if args else None)
+        print("db       %s  (database rules %s)%s" % (profile, "ON" if profile == "constrained" else "off", " after %.0f s" % secs if args else ""))
     elif cmd == "status":
+        db_off = "--db-off" in args
+        args = [a for a in args if a != "--db-off"]
         bad = [k for k in args if k not in RULES]
         if bad:
             sys.exit("unknown rule(s): %s" % ", ".join(bad))
-        sys.exit(status(args))
+        sys.exit(status(args, db_off))
     elif cmd == "call":
         if len(args) < 2:
             sys.exit("usage: menu.py call USER TOOL 'JSON' [--session ID]")

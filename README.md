@@ -67,7 +67,7 @@ Do one 30-minute dry run together with a stopwatch, and test the demo on the ven
 
 - [ ] Dry run of the full script, both voices, with a timer; actual times written next to each demo beat
 - [ ] Demo tested end to end in the account and Region used at the venue
-- [ ] Recording 1 (the prompt, pushed) and recording 2 (90-second backup of the demo) saved locally, playable with the network off
+- [ ] Recording 1 (`media/video1-ladder.mp4`) and recording 2 (90-second backup of the demo) saved locally, playable with the network off
 - [ ] `python3 menu.py status` passes: gateway in enforce mode, only the base permit attached, database rules on, a sign-in for each test user works
 - [ ] Aurora woken five minutes before (`python3 menu.py warm`); it pauses after 15 minutes without use, so wake it again around minute 25
 - [ ] AWS credentials valid for longer than the session
@@ -113,7 +113,7 @@ Both hosts stand in front from the first second and alternate short lines. Make 
   - "With Nova Micro, rules in the prompt: 14 of 36 conversations ended with a rule broken. Same rules at the gateway: 0 of 36, and the gateway refused 23 attempts."
   - "With Claude Haiku 4.5: 3 of 36. Same rules at the gateway: 0 of 36, 18 attempts refused."
   - With the Haiku number, always: all three are the same request, a 250 EUR refund after a verification, once in each run. Three of 36 against zero is a small difference on its own. At the gateway the model made 18 attempts to break a rule, across six different requests, and none was executed.
-- **Recording 1**, 60 seconds: one of those conversations. Gianluigi starts it; Paolo says that it is a recording, and which model.
+- **Recording 1**, 60 seconds (`media/video1-ladder.mp4`): the same three requests to Nova Micro, four times, with the rules in the prompt every time. Prompt only, then the Cedar cap, then the Dogwood verify-first rule, then the database rules. Each refund is marked as saved with a rule broken, blocked by a named layer, or allowed, with the reason. Gianluigi starts it; Paolo says that it is a recording of one real run, that the model is Nova Micro, and that the live demo uses Claude Haiku 4.5.
 
 ## 5-12 min · The stack: Paolo on the policies, Gianluigi on the databases
 
