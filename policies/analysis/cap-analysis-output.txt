@@ -1,0 +1,20 @@
+# Tool: cedar-policy-cli 4.15.0 (cargo install cedar-policy-cli --version 4.15.0 --features analyze; uses cedar-policy-symcc 0.9.1) with cvc5 1.4.2
+# Run by: Paolo (task T17), executed by the task agent on 2026-11-28
+# Command: see cap-analysis-command.txt. Everything below the next line is the tool's unchanged stdout/stderr.
+# ---
+### Check A: does everything v1 allows also get allowed by v2? (set_v1 implies set_v2)
+✓ Policy set 1 implies policy set 2: VERIFIED
+  No counterexample found — property holds for all well-formed inputs.
+exit code: 0
+
+### Check B: does everything v2 allows also get allowed by v1? (set_v2 implies set_v1)
+✗ Policy set 1 implies policy set 2: DOES NOT HOLD
+  Counterexample found:
+principal: AgentCore::Agent::"", action: AgentCore::Action::"refunds___issue_refund", resource: AgentCore::Gateway::"<gateway-arn>"
+context: {input: {amount_cents: 10001}}
+entities: [
+  AgentCore::Action::"refunds___issue_refund",
+  AgentCore::Gateway::"<gateway-arn>",
+  AgentCore::Agent::"",
+]
+exit code: 0

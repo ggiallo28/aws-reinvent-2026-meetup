@@ -1,0 +1,10 @@
+// Minimal schema for the cap analysis. Models only what cap_v1/cap_v2 reference.
+namespace AgentCore {
+  entity Agent;
+  entity Gateway;
+  action "refunds___issue_refund" appliesTo {
+    principal: [Agent],
+    resource: [Gateway],
+    context: { input: { amount_cents: Long } }
+  };
+}
