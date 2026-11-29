@@ -321,6 +321,67 @@ video{width:100%;display:block;background:#000}
 #prog button.now::before{background:var(--accent);height:.6rem;margin-top:-.3rem}
 #prog button:hover::before{background:var(--text)}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}}
+
+.archv{display:none}
+
+/* ---------- phones: same content, stacked; nothing above this line changes ---------- */
+@media (max-width:760px){
+  html{font-size:15px}
+  html{scroll-snap-type:y mandatory;overscroll-behavior-y:contain}
+  body{overflow-x:hidden;overflow-y:auto}
+  .slide,.slide.cur{display:flex;height:100svh;overflow:hidden;padding:1.6rem 1.25rem 2.2rem;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
+  .slide>.head{min-height:0;padding-bottom:1.3rem;gap:.5rem;flex:none}
+  .slide>.body{justify-content:flex-start;gap:1.1rem;flex:none}
+  .slide:first-child::after{content:"";position:absolute;left:50%;bottom:2.6rem;width:1.3rem;height:1.3rem;margin-left:-.65rem;border-right:.22rem solid var(--accent);border-bottom:.22rem solid var(--accent);transform:rotate(45deg);animation:nudge 1.4s ease-in-out infinite}
+  @keyframes nudge{0%,100%{transform:translateY(0) rotate(45deg);opacity:.5}50%{transform:translateY(.7rem) rotate(45deg);opacity:1}}
+  .foot{font-size:.75rem}
+  h1{font-size:2.7rem}h2{font-size:1.85rem}.sub{font-size:1.05rem}.kicker{font-size:.7rem}
+  .punch{font-size:1.5rem;min-height:0}
+  /* scenario */
+  .state{grid-template-columns:1fr 1fr;gap:.4rem;padding:.45rem}.state .who{display:none}.state .st:nth-child(2){grid-column:1/-1}.state .st:nth-child(2) .mini i{flex:1}.st{padding:.4rem .5rem}.st b{font-size:1.05rem}.st small{font-size:.6rem;letter-spacing:.04em}.mini{gap:.2rem}.mini i{padding:.05rem .3rem;font-size:.9rem}.mini i small{font-size:.62rem;letter-spacing:0}
+  .ask{grid-template-columns:1fr;gap:.5rem}.arr{width:.2rem;height:.6rem;margin:0 auto}.arr::after{right:auto;left:50%;top:auto;bottom:-.5rem;transform:translateX(-50%);border:.5rem solid transparent;border-top-color:var(--accent)}
+  .tile{display:grid;grid-template-columns:2rem 1fr auto;align-items:center;gap:.8rem;text-align:left;padding:.55rem 1rem;box-shadow:none}
+  .tile .ic{font-size:1.8rem}.tile span{margin:0;font-size:.95rem}.tile .amt{font-size:1.7rem}.tile.q .amt{font-size:1.4rem;line-height:1.2}
+  .rules3{grid-template-columns:1fr;gap:.5rem}.rules3 div{display:flex;align-items:center;gap:.7rem;text-align:left;padding:.5rem 1rem;font-size:1rem}.rules3 .ic{margin:0;font-size:1.3rem}
+  /* stack */
+  .sgrid{grid-template-columns:1fr}.rail{display:none}.srows{gap:1.9rem}
+  .srow{grid-template-columns:minmax(0,1fr) 5.6rem;gap:.6rem}.sg{font-size:.82rem}.head .sg{font-size:.7rem;letter-spacing:.06em}
+  .sl{padding:.85rem .8rem;gap:.7rem}.sl .ic{font-size:1.7rem}.sl b{font-size:1.02rem}.sl span{font-size:.8rem}
+  .srow+.srow .sl::before{top:-1.75rem;height:1.2rem}.srow+.srow .sl::after{top:-.8rem}
+  /* architecture: the same diagram, drawn top to bottom */
+  .arch{display:none}
+  .archv{display:block;width:100%;max-height:calc(100svh - 8.5rem)}
+  .archv .bx rect{fill:var(--surface);stroke:var(--line);stroke-width:1.6}
+  .archv .bx.enf>rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.2}
+  .archv .bx .in2{fill:var(--surface);stroke:var(--accent);stroke-width:1.4}
+  .archv use{stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .archv .t{font-size:15px;font-weight:800;fill:var(--text);text-anchor:middle}.archv .t.s{font-size:13px}
+  .archv .d{font-size:11px;font-weight:600;fill:var(--muted);text-anchor:middle}.archv .l{text-anchor:start}
+  .archv .wire path{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-dasharray:5 5;animation:flow 1s linear infinite}
+  /* live demo, videos */
+  .liveicons{grid-template-columns:1fr;gap:.9rem}.liveicons>div{display:flex;align-items:center;gap:1.1rem;padding:1.3rem 1.2rem;text-align:left}.liveicons .ic{font-size:2.6rem}.liveicons b{margin:0;font-size:1.25rem}
+  .slide[data-name="Live demo"] h1{font-size:3.2rem;margin-bottom:1rem}
+  .player{grid-template-columns:1fr;gap:.8rem}.stage{max-width:none}.plist{flex-direction:column;gap:.5rem}.pv{grid-template-columns:6.5rem minmax(0,1fr);padding:.75rem}.plist{gap:.7rem}.player{gap:1.2rem}
+  /* playground */
+  .sim{grid-template-columns:1fr;gap:1rem}.sim>div:last-child{order:-1}
+  .lane{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}.stop{font-size:.8rem;padding:.4rem .6rem;gap:.4rem}.stop .dot{width:.7rem;height:.7rem}
+  .verdict{font-size:.9rem;min-height:4.2rem;padding:.5rem .8rem;margin-top:.4rem}.verdict b{font-size:1.1rem}
+  .toggles{margin-bottom:.5rem}.tog{padding:.45rem .9rem;font-size:.85rem}.opts{gap:.3rem}.opt{padding:.5rem .9rem;font-size:.75rem;display:flex;justify-content:space-between;align-items:center;gap:.6rem}.opt b{font-size:.95rem}
+  /* numbers */
+  .hero{gap:.8rem}.hero .n{font-size:4.6rem}.hero p{font-size:1.3rem}
+  .models{grid-template-columns:1fr auto;gap:.2rem .8rem}.models .name{font-size:1.05rem;grid-column:1/-1;margin-top:.7rem}.sq i{width:.9rem;height:.9rem}.sq b{font-size:.85rem!important}.models{grid-template-columns:auto minmax(0,1fr)}.bar{justify-content:flex-start;gap:.5rem}.bar span{height:1rem;max-width:calc(100% - 4.6rem)}.bar b{font-size:1rem;margin-left:auto}
+  .waffles{grid-template-columns:1fr;gap:.8rem}.wcard{padding:.9rem 1rem}.wcard>b{font-size:1.3rem}.wrow{gap:1rem}.wrow .num{font-size:2.4rem}.wrow .num small{font-size:.7rem}.wrow h4{font-size:.65rem}
+  .cols{height:15rem}.cols b{font-size:1.5rem}.cols b small{display:none}.cols .hi b{font-size:2.6rem}.cols span{width:70%}
+  .collab{font-size:.74rem;gap:.2rem;line-height:1.15}.collab small{display:none}
+  /* closing, references, people */
+  .keep{grid-template-columns:1fr;gap:.6rem}.keep>div{display:grid;grid-template-columns:3rem 1fr;gap:.2rem .9rem;text-align:left;padding:.8rem 1rem;align-items:center}.keep .ic{font-size:2.3rem;grid-row:span 3}.keep b{font-size:1.3rem;margin:0}.keep em{font-size:1rem}.keep .eg{font-size:.85rem;margin:0}
+  .two p{font-size:1.2rem;gap:.7rem;align-items:flex-start}.two .ic{font-size:1.6rem}
+  .refs,.refs.three-up{grid-template-columns:1fr;gap:.7rem}.ref,.three-up .ref{grid-template-columns:1fr;justify-items:start;text-align:left;padding:1rem 1.1rem;gap:0}
+  .qr{display:none}.three-up .wtxt b{justify-content:flex-start}.wtxt b{font-size:1.4rem}.role{font-size:1rem}
+  .people{gap:.7rem}.person2{grid-template-columns:4.6rem minmax(0,1fr);gap:1rem;padding:.9rem 1rem}.photo{width:4.6rem;height:4.6rem}.photo span{font-size:1.5rem}.person2 .wtxt b{font-size:1.3rem}.person2 .role{font-size:.95rem}.person2 small{font-size:.75rem}
+  /* bar at the bottom */
+  #hud{top:0;bottom:auto;padding:0;gap:0;height:.35rem;background:var(--line)}#hud>span{display:none}#hud>#count{display:block;position:fixed;right:.9rem;bottom:.7rem;font-size:.75rem;font-weight:800;color:var(--muted);background:var(--bg);padding:.15rem .5rem;border-radius:99px;border:1px solid var(--line)}#prog{display:block;height:100%}#prog button{display:none}#prog::before{content:"";display:block;height:100%;width:var(--p,0%);background:var(--accent)}
+}
 </style>
 </head>
 <body>
@@ -416,6 +477,15 @@ video{width:100%;display:block;background:#000}
     <g class="bx enf"><rect x="1410" y="90" width="180" height="150" rx="18"/><use href="#i-db" x="1476" y="104" width="48" height="48"/><text x="1500" y="186" class="t">Aurora</text><text x="1500" y="214" class="d">business rules</text></g>
     <g class="bx enf"><rect x="1410" y="265" width="180" height="150" rx="18"/><use href="#i-table" x="1476" y="279" width="48" height="48"/><text x="1500" y="361" class="t">DynamoDB</text><text x="1500" y="389" class="d">key per customer</text></g>
     <g class="bx enf"><rect x="1410" y="440" width="180" height="150" rx="18"/><use href="#i-search" x="1476" y="454" width="48" height="48"/><text x="1500" y="536" class="t">S3 Vectors</text><text x="1500" y="564" class="d">index per tier</text></g>
+  </svg>
+  <svg class="archv" viewBox="0 0 400 640" role="img" aria-label="Architecture of the demo, top to bottom: user, Amazon Cognito, the agent with its Bedrock model, the AgentCore Gateway with Cedar and Dogwood, an operator who attaches policies, the decision log, the tool layer, and Aurora, DynamoDB and S3 Vectors.">
+    <g class="wire"><path d="M200 66V90"/><path d="M200 146V170"/><path d="M200 226V250"/><path d="M200 400V424"/><path d="M200 480V500"/><path d="M200 500H68V520"/><path d="M200 500V520"/><path d="M200 500H332V520"/><path d="M290 198H306"/><path d="M94 300H110"/><path d="M290 350H306"/></g>
+    <g class="bx "><rect x="110" y="10" width="180" height="56" rx="12"/><use href="#i-user" x="122" y="25" width="26" height="26"/><text x="158" y="35" class="t l">User</text><text x="158" y="51" class="d l">asks</text></g><g class="bx "><rect x="110" y="90" width="180" height="56" rx="12"/><use href="#i-key" x="122" y="105" width="26" height="26"/><text x="158" y="115" class="t l">Cognito</text><text x="158" y="131" class="d l">identity token</text></g><g class="bx "><rect x="110" y="170" width="180" height="56" rx="12"/><use href="#i-bot" x="122" y="185" width="26" height="26"/><text x="158" y="195" class="t l">Agent</text><text x="158" y="211" class="d l">AgentCore</text></g><g class="bx "><rect x="306" y="162" width="90" height="72" rx="12"/><use href="#i-cpu" x="340" y="171" width="22" height="22"/><text x="351" y="210" class="t s">Bedrock</text><text x="351" y="225" class="d">the model</text></g>
+    <g class="bx enf"><rect x="110" y="250" width="180" height="150" rx="12"/><text x="200" y="272" class="t">AgentCore Gateway</text>
+      <rect class="in2" x="122" y="284" width="156" height="48" rx="9"/><use href="#i-shield" x="132" y="296" width="24" height="24"/><text x="166" y="305" class="t l">Cedar</text><text x="166" y="321" class="d l">this one call</text>
+      <rect class="in2" x="122" y="340" width="156" height="48" rx="9"/><use href="#i-clock" x="132" y="352" width="24" height="24"/><text x="166" y="361" class="t l">Dogwood</text><text x="166" y="377" class="d l">the session</text></g>
+    <g class="bx "><rect x="4" y="264" width="90" height="72" rx="12"/><use href="#i-term" x="38" y="273" width="22" height="22"/><text x="49" y="312" class="t s">Operator</text><text x="49" y="327" class="d">sets policies</text></g><g class="bx "><rect x="306" y="314" width="90" height="72" rx="12"/><use href="#i-list" x="340" y="323" width="22" height="22"/><text x="351" y="362" class="t s">Decision log</text><text x="351" y="377" class="d">who denied</text></g><g class="bx "><rect x="110" y="424" width="180" height="56" rx="12"/><use href="#i-msg" x="122" y="439" width="26" height="26"/><text x="158" y="449" class="t l">Tool layer</text><text x="158" y="465" class="d l">identity, refusals</text></g><g class="bx enf"><rect x="8" y="520" width="120" height="76" rx="12"/><use href="#i-db" x="57" y="529" width="22" height="22"/><text x="68" y="568" class="t s">Aurora</text><text x="68" y="583" class="d">business rules</text></g><g class="bx enf"><rect x="140" y="520" width="120" height="76" rx="12"/><use href="#i-table" x="189" y="529" width="22" height="22"/><text x="200" y="568" class="t s">DynamoDB</text><text x="200" y="583" class="d">key per customer</text></g><g class="bx enf"><rect x="272" y="520" width="120" height="76" rx="12"/><use href="#i-search" x="321" y="529" width="22" height="22"/><text x="332" y="568" class="t s">S3 Vectors</text><text x="332" y="583" class="d">index per tier</text></g>
+    <text x="200" y="626" class="d">Blue boxes can refuse a call</text>
   </svg>
 </section>
 
@@ -537,7 +607,8 @@ slides.forEach(s=>{const kids=[...s.children],head=document.createElement('div')
 const enter={},leave={};
 slides.forEach((s,j)=>{const b=document.createElement('button');b.title=(j+1)+' · '+s.dataset.name;b.setAttribute('aria-label','Go to slide '+(j+1)+', '+s.dataset.name);b.onclick=()=>show(j);$('#prog').appendChild(b)});
 function start(s){requestAnimationFrame(()=>requestAnimationFrame(()=>{s.classList.add('live');(enter[s.dataset.name]||(()=>{}))()}))}
-function show(i){i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;
+const PHONE=matchMedia('(max-width:760px)');PHONE.addEventListener('change',()=>location.reload());
+function show(i){i=Math.max(0,Math.min(slides.length-1,i));if(PHONE.matches){slides[i].scrollIntoView();return}if(i===cur)return;
   if(cur>=0){const o=slides[cur];o.classList.remove('live','cur');(leave[o.dataset.name]||(()=>{}))()}
   cur=i;const s=slides[cur];s.classList.add('cur');start(s);
   $('#where').textContent=s.dataset.name;$('#count').textContent=(cur+1)+' / '+slides.length;$$('#prog button').forEach((b,j)=>{b.classList.toggle('done',j<cur);b.classList.toggle('now',j===cur)});
@@ -551,7 +622,12 @@ addEventListener('keydown',e=>{const k=e.key;
   else if(['1','2','3'].includes(k)&&slides[cur].dataset.name==='Recorded demo')pick($$('.pv')[+k-1],true);
   else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
   else if(k==='t'||k==='T'){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'}});
-addEventListener('click',e=>{if(e.target.closest('button,video,a'))return;show(cur+(e.clientX<innerWidth*.2?-1:1))});
+
+/* touch: swipe left or right to move between slides (phones and tablets) */
+let tx=null,ty=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{if(tx===null||PHONE.matches){tx=null;return}const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=Date.now();show(cur+(dx<0?1:-1))}},{passive:true});
+let swiped=0;
+addEventListener('click',e=>{if(PHONE.matches)return;if(e.target.closest('button,video,a'))return;if(Date.now()-swiped<400)return;show(cur+(e.clientX<innerWidth*.2?-1:1))});
 
 /* ---------- pipeline scenes ---------- */
 const NODES=[['prompt','file','Prompt','asks'],['agent','bot','Agent','sends the call'],['cedar','shield','Cedar','100 EUR at most'],['dogwood','clock','Dogwood','verify first'],['tool','msg','Tool layer','words it'],['db','db','Database','knows the order']];
@@ -636,7 +712,15 @@ function run(){timer.forEach(clearTimeout);timer=[];const q=REQS[rq],v=$('#verdi
   else if(broken.length){v.classList.add('warn');v.innerHTML='<b>⚠ Saved, with a rule broken</b>'+broken.join('; ')+'.'}
   else{v.classList.add('ok');v.innerHTML='<b>✓ Saved, and allowed</b>Verified, within the limit, within the order.'}},120+STOPS.length*200))}
 
-show(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+if(PHONE.matches){
+  /* phones: fixed-size pages that snap; each one plays its animation when it arrives, as on the web */
+  const fit=()=>slides.forEach(s=>{const h=s.querySelector('.head'),b=s.querySelector('.body');b.style.zoom=1;const cs=getComputedStyle(s),room=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(h?h.offsetHeight:0);if(b.scrollHeight>room)b.style.zoom=Math.max(.6,room/b.scrollHeight)});
+  fit();addEventListener('resize',fit);addEventListener('load',fit);
+  const io=new IntersectionObserver(es=>es.forEach(e=>{const t=e.target,n=t.dataset.name,on=e.intersectionRatio>=.6;
+    if(on&&!t.classList.contains('live')){t.classList.add('live');cur=slides.indexOf(t);$('#count').textContent=(cur+1)+' / '+slides.length;document.getElementById('hud').style.setProperty('--p',((cur+1)/slides.length*100)+'%');if(n!=='Recorded demo')(enter[n]||(()=>{}))()}
+    else if(!on&&e.intersectionRatio<.2&&t.classList.contains('live')){t.classList.remove('live');(leave[n]||(()=>{}))()}}),{threshold:[0,.2,.6,1]});
+  slides.forEach(s=>io.observe(s));
+}else show(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 </script>
 </body>
 </html>
