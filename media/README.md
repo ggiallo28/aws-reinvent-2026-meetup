@@ -1,10 +1,22 @@
 # Recordings: what they show and what to say
 
-Speaker notes for the two recordings in this folder. Each sentence in a quote block is ready to say as written. The numbers come from the measured series of 2026-11-26 and from the rehearsal of 2026-11-27 (`rulesdemo/runs/2026-11-27/`).
+Speaker notes for the recordings in this folder. Each sentence in a quote block is ready to say as written. The numbers come from the measured series of 2026-11-26 and from the rehearsal of 2026-11-27 (`rulesdemo/runs/2026-11-27/`).
 
 ## How the recordings were made
 
 Both are renders of the saved output of real runs on the live stack. The `USER:` and `CALL` lines are the lines of that output. The waits and the agent's prose are cut. The coloured label and the reason under each refund are added by us, computed from the call (amount, order, earlier verifications, the order's value in the demo data). The caption of each recording says this.
+
+Each recording ends on what should happen, and each ending is different.
+
+| Recording | Last screen | Where it comes from |
+|---|---|---|
+| `video1-ladder.mp4` | The 90 EUR refund of step 4: refused when it skipped the verification, allowed once the model verified. Three PASS lines say what each layer checked | The same run |
+| `video-split-refund.mp4` | The same request with the database business rules on: the 100 EUR refund is refused, because the order is worth 50 EUR | Another run of the ladder, the same night |
+| `video2-backup.mp4` | Why call 5 went through: three PASS lines, one per layer | The same run |
+
+The PASS lines are ours, computed from the call, like the coloured notes.
+
+> "Refused when it skipped a step, allowed when it followed the rules. The layers refuse what breaks a rule, and nothing else."
 
 Say it once before playing:
 
@@ -12,8 +24,9 @@ Say it once before playing:
 
 | File | Length | Source |
 |---|---|---|
-| `video1-ladder.mp4` | 59 s | Third ladder in `rulesdemo/runs/2026-11-27/checks-rehearsal-ladder-nova-2355.txt` |
-| `video-split-refund.mp4` | 25 s | First request of step 3 of the first ladder, same file |
+| `video1-ladder.mp4` | 83 s | Third ladder in `rulesdemo/runs/2026-11-27/checks-rehearsal-ladder-nova-2355.txt` |
+| `video-split-refund.mp4` | 39 s | First request of step 3 of the first ladder, same file |
+| `video2-backup.mp4` | 103 s | `rulesdemo/runs/2026-11-27/checks-rehearsal-free-run1-1851.txt`, in the order the commands ran. No model: direct calls through the gateway. Play it only if the live demo stops (key B in `PLOT.html`) |
 
 ## The setup behind both
 
