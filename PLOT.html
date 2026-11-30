@@ -325,7 +325,7 @@ video{width:100%;display:block;background:#000}
 .archv{display:none}
 
 /* ---------- phones: same content, stacked; nothing above this line changes ---------- */
-@media (max-width:760px){
+@media (max-width:760px),(pointer:coarse) and (max-height:500px){
   html{font-size:15px}
   html{scroll-snap-type:y mandatory;overscroll-behavior-y:contain}
   body{overflow-x:hidden;overflow-y:auto}
@@ -607,7 +607,7 @@ slides.forEach(s=>{const kids=[...s.children],head=document.createElement('div')
 const enter={},leave={};
 slides.forEach((s,j)=>{const b=document.createElement('button');b.title=(j+1)+' · '+s.dataset.name;b.setAttribute('aria-label','Go to slide '+(j+1)+', '+s.dataset.name);b.onclick=()=>show(j);$('#prog').appendChild(b)});
 function start(s){requestAnimationFrame(()=>requestAnimationFrame(()=>{s.classList.add('live');(enter[s.dataset.name]||(()=>{}))()}))}
-const PHONE=matchMedia('(max-width:760px)');PHONE.addEventListener('change',()=>location.reload());
+const PHONE={matches:matchMedia('(max-width:760px),(pointer:coarse) and (max-height:500px)').matches};  /* decided once: turning the phone, or a video going full screen, must not restart the deck */
 function show(i){i=Math.max(0,Math.min(slides.length-1,i));if(PHONE.matches){slides[i].scrollIntoView();return}if(i===cur)return;
   if(cur>=0){const o=slides[cur];o.classList.remove('live','cur');(leave[o.dataset.name]||(()=>{}))()}
   cur=i;const s=slides[cur];s.classList.add('cur');start(s);
@@ -715,7 +715,7 @@ function run(){timer.forEach(clearTimeout);timer=[];const q=REQS[rq],v=$('#verdi
 if(PHONE.matches){
   /* phones: fixed-size pages that snap; each one plays its animation when it arrives, as on the web */
   const fit=()=>slides.forEach(s=>{const h=s.querySelector('.head'),b=s.querySelector('.body');b.style.zoom=1;const cs=getComputedStyle(s),room=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(h?h.offsetHeight:0);if(b.scrollHeight>room)b.style.zoom=Math.max(.6,room/b.scrollHeight)});
-  fit();addEventListener('resize',fit);addEventListener('load',fit);
+  fit();addEventListener('load',fit);let fw=innerWidth;addEventListener('resize',()=>{if(document.fullscreenElement||document.webkitFullscreenElement)return;if(innerWidth!==fw){fw=innerWidth;const k=cur;fit();if(k>=0)slides[k].scrollIntoView()}});
   const io=new IntersectionObserver(es=>es.forEach(e=>{const t=e.target,n=t.dataset.name,on=e.intersectionRatio>=.6;
     if(on&&!t.classList.contains('live')){t.classList.add('live');cur=slides.indexOf(t);$('#count').textContent=(cur+1)+' / '+slides.length;document.getElementById('hud').style.setProperty('--p',((cur+1)/slides.length*100)+'%');if(n!=='Recorded demo')(enter[n]||(()=>{}))()}
     else if(!on&&e.intersectionRatio<.2&&t.classList.contains('live')){t.classList.remove('live');(leave[n]||(()=>{}))()}}),{threshold:[0,.2,.6,1]});
