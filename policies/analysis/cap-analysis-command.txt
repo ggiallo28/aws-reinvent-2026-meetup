@@ -1,0 +1,17 @@
+Date: 2026-11-28
+Tools:
+  cedar cedar-policy-cli 4.15.0 built with: cargo install cedar-policy-cli --version 4.15.0 --features analyze --root /tmp/cedar-an
+    (source: https://crates.io/crates/cedar-policy-cli ; the symcc subcommands need cvc5 at runtime, per https://lib.rs/crates/cedar-policy-cli)
+  cvc5 1.4.2: https://github.com/cvc5/cvc5/releases/download/cvc5-1.4.2/cvc5-macOS-arm64-static.zip
+
+Inputs (policies/analysis/cap-analysis-inputs/):
+  set_v1.cedar = ../../cedar/00_base_permit.cedar + ../cap_v1.cedar (cap 10000)
+  set_v2.cedar = ../../cedar/00_base_permit.cedar + ../cap_v2.cedar (cap 100000)
+  cap.cedarschema = minimal schema written for this analysis (not the AgentCore schema)
+
+Exact command (from policies/analysis/cap-analysis-inputs/):
+  CEDAR=/tmp/cedar-an/bin/cedar CVC5=/tmp/cvc5/cvc5-macOS-arm64-static/bin/cvc5 ./run.sh
+
+run.sh runs, in order:
+  cedar symcc --cvc5-path $CVC5 --principal-type AgentCore::Agent --action 'AgentCore::Action::"refunds___issue_refund"' --resource-type AgentCore::Gateway -s cap.cedarschema --counterexample -v implies --policies1 set_v1.cedar --policies2 set_v2.cedar
+  cedar symcc --cvc5-path $CVC5 --principal-type AgentCore::Agent --action 'AgentCore::Action::"refunds___issue_refund"' --resource-type AgentCore::Gateway -s cap.cedarschema --counterexample -v implies --policies1 set_v2.cedar --policies2 set_v1.cedar

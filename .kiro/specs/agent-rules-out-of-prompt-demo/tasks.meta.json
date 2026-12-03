@@ -193,6 +193,56 @@
         "chatSessionId": "sess_cf88ef92-ac05-49a0-95ba-80500c6451c4",
         "timestamp": 1795807588366
       }
+    ],
+    "26. T26 Shot lists and the two videos": [
+      {
+        "executionId": "4fc52d96-063f-4345-8ac6-ae30ded28c6c",
+        "chatSessionId": "sess_ac1434cc-2ca4-4cd7-99b5-766fcd7a6716",
+        "timestamp": 1795847561084
+      }
+    ],
+    "27. T27 Freeze on Saturday, dress rehearsal on Sunday, pre-flight on Monday": [
+      {
+        "executionId": "4fc52d96-063f-4345-8ac6-ae30ded28c6c",
+        "chatSessionId": "sess_ac1434cc-2ca4-4cd7-99b5-766fcd7a6716",
+        "timestamp": 1795847561194
+      }
+    ],
+    "17. T17 P1: Cedar analysis of the cap policy, v1 against v2": [
+      {
+        "executionId": "4fc52d96-063f-4345-8ac6-ae30ded28c6c",
+        "chatSessionId": "sess_ac1434cc-2ca4-4cd7-99b5-766fcd7a6716",
+        "timestamp": 1795847561236
+      },
+      {
+        "executionId": "4fc52d96-063f-4345-8ac6-ae30ded28c6c",
+        "chatSessionId": "sess_ac1434cc-2ca4-4cd7-99b5-766fcd7a6716",
+        "timestamp": 1795847758261
+      }
+    ],
+    "18. T18 P2: one sentence, with a source, on analysis of Dogwood temporal policies": [
+      {
+        "executionId": "c7871450-b566-436f-a00a-c8de13a2b59c",
+        "chatSessionId": "sess_923d5814-59fc-4a49-9dc4-509ade6ec6a7",
+        "timestamp": 1795847769811
+      },
+      {
+        "executionId": "c7871450-b566-436f-a00a-c8de13a2b59c",
+        "chatSessionId": "sess_923d5814-59fc-4a49-9dc4-509ade6ec6a7",
+        "timestamp": 1795847794376
+      }
+    ],
+    "19. T19 P3: read the five policies against their plain-English sentences, including the `like \"*support_manager*\"` match": [
+      {
+        "executionId": "f9971abe-0c92-4a26-a725-360214feeb1c",
+        "chatSessionId": "sess_bc6fb477-0f24-4ce2-a852-74c7e36cda7d",
+        "timestamp": 1795847807118
+      },
+      {
+        "executionId": "f9971abe-0c92-4a26-a725-360214feeb1c",
+        "chatSessionId": "sess_bc6fb477-0f24-4ce2-a852-74c7e36cda7d",
+        "timestamp": 1795847849109
+      }
     ]
   }
 }

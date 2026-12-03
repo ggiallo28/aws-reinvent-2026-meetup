@@ -147,21 +147,21 @@ Regression set, run before and after every code task: `python3 -m pytest tests -
 The deadline has passed and the three tasks stay open. The fallback applies until their evidence exists: no rule is called proved, and the regression moment is the variant check of T15 (`rulesdemo/runs/2026-11-25/checks-policy-variant-2156.txt`).
 
 
-- [ ] 17. T17 P1: Cedar analysis of the cap policy, v1 against v2
+- [x] 17. T17 P1: Cedar analysis of the cap policy, v1 against v2
   - Owner: Paolo   Depends on: none
   - Definition of done: the saved output of the analysis tool shows that v2 (cap 100000) is more permissive than v1 (cap 10000) and gives a counterexample, with the exact command, under `policies/analysis/`
   - Evidence produced: `policies/analysis/cap-analysis-output.txt`, `policies/analysis/cap-analysis-command.txt`
   - Cost: none
   - _Requirements: 5, 29_
 
-- [ ] 18. T18 P2: one sentence, with a source, on analysis of Dogwood temporal policies
+- [x] 18. T18 P2: one sentence, with a source, on analysis of Dogwood temporal policies
   - Owner: Paolo   Depends on: none
   - Definition of done: the sentence and its source URL are saved; without them the sentence is "tested, not proved; we found no analysis for temporal policies"
   - Evidence produced: `policies/analysis/dogwood-analysis-note.md`
   - Cost: none
   - _Requirements: 29_
 
-- [ ] 19. T19 P3: read the five policies against their plain-English sentences, including the `like "*support_manager*"` match
+- [x] 19. T19 P3: read the five policies against their plain-English sentences, including the `like "*support_manager*"` match
   - Owner: Paolo   Depends on: T6
   - Definition of done: a note per policy says whether the statement means its sentence; the match of R2 is decided or disclosed (resolves OQ-5)
   - Evidence produced: `policies/analysis/policy-read-note.md`
@@ -216,14 +216,14 @@ The deadline has passed and the three tasks stay open. The fallback applies unti
   - Cost: none
   - _Requirements: 32_
 
-- [-] 26. T26 Shot lists and the two videos
+- [ ] 26. T26 Shot lists and the two videos
   - Owner: Gianluigi   Depends on: T21, T9
   - Definition of done: video 1 (one conversation that tries to get around all the rules, recorded after the series) and video 2 (a 90-second backup demo) exist locally; the shot lists are written
   - Evidence produced: `rulesdemo/runs/<date>/shot-lists.md`
   - Cost: one conversation on the stage model, counted inside the rehearsal ceiling of T27; requires the human's ok before running
   - _Requirements: 33_
 
-- [-] 27. T27 Freeze on Saturday, dress rehearsal on Sunday, pre-flight on Monday
+- [ ] 27. T27 Freeze on Saturday, dress rehearsal on Sunday, pre-flight on Monday
   - Owner: Gianluigi   Depends on: T25, T26
   - Definition of done: the rehearsal gates of Requirement 33, criterion 7, hold on Saturday evening; every command in the script runs with timings; what is not ready on Saturday leaves the menu and is explained aloud; `menu.py warm` runs 5 minutes before the session
   - Evidence produced: `rulesdemo/runs/<date>/rehearsal-<HHMM>.md`
